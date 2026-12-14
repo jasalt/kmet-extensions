@@ -1,7 +1,7 @@
 (ns imgview.codec
   "Portable image payload encoding, using kmet's shared base64 implementation."
   (:require [clojure.string :as str]
-            [kmet.libs.crypto :as crypto]))
+            [kmet.net.jwt :as crypto]))
 
 (defn encode-base64
   "Standard padded base64 for image blocks and browser data URIs."

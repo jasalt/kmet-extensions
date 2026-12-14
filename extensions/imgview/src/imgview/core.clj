@@ -5,9 +5,9 @@
             [imgview.utils :as utils]
             [kmet.extension :as ext]
             [kmet.reakt.core :as r]
-            [kmet.libs.terminal-image :as terminal-image]
+            [kmet.tui.terminal-image :as terminal-image]
             [kmet.tui.hikap :as h]
-            [kmet.libs.theme :as theme]))
+            [kmet.tui.theme :as theme]))
 
 (def soft-max-bytes
   "Warn-only context-size threshold; images are not resized or rejected above it."

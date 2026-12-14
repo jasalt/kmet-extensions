@@ -43,7 +43,7 @@ or the project's `.kmet/extensions/imgview`. The global directory honors
 
 The whole trimmed argument is the source; spaces in paths need no shell quotes.
 Local paths resolve against the **current command/tool cwd** and expand a
-leading `~/`. HTTP(S) URLs follow redirects through `kmet.libs.http`, honoring
+leading `~/`. HTTP(S) URLs follow redirects through `kmet.net.http`, honoring
 kmet's proxy settings. Data URIs may contain base64 or percent-encoded payloads
 (`+` is literal). Unknown/non-image types and missing/non-regular files fail
 clearly; declared MIME or a filename extension is only a fallback to magic bytes.

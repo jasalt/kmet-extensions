@@ -2,8 +2,8 @@
   "Request-local browser equivalents of public interactive capabilities."
   (:require [clojure.string :as str]
             [kmet.extension :as ext]
-            [kmet.libs.json :as json]
-            [kmet.libs.theme :as theme]
+            [kmet.net.json :as json]
+            [kmet.tui.theme :as theme]
             [web-remote.http :as http]
             [web-remote.view :as view]))
 

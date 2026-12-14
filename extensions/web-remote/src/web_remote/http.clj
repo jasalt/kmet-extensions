@@ -4,7 +4,7 @@
   plain replies and long-lived SSE streams. All Java interop of the extension
   lives here."
   (:require [clojure.string :as str]
-            [kmet.libs.concurrent :as concurrent]))
+            [kmet.host.concurrent :as concurrent]))
 
 (def limits
   {:line 8192 :headers 64 :body (* 256 1024) :read-timeout-ms 10000 :connections 32})

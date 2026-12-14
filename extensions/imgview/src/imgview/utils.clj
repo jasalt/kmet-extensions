@@ -5,7 +5,7 @@
             [clojure.java.io :as io]
             [clojure.string :as str]
             [imgview.codec :as codec]
-            [kmet.libs.http :as http]))
+            [kmet.net.http :as http]))
 
 (def ^:private mime-extensions
   {"image/png" "png" "image/jpeg" "jpg" "image/gif" "gif"

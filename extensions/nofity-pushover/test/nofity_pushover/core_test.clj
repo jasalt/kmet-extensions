@@ -3,8 +3,8 @@
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing use-fixtures]]
             [kmet.extension :as ext]
-            [kmet.libs.http :as http]
-            [kmet.libs.json :as json]
+            [kmet.net.http :as http]
+            [kmet.net.json :as json]
             [nofity-pushover.core :as notify]))
 
 (def ^:private fixture (atom nil))

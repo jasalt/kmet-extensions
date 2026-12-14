@@ -6,7 +6,7 @@
             [kmet.tui.keys :as keys]
             [kmet.tui.protocols :as p]
             [kmet.tui.terminal :as terminal]
-            [kmet.libs.theme :as theme]
+            [kmet.tui.theme :as theme]
             [kmet.tui.utils :as u]
             [pins.model :as model]))
 

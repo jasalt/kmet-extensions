@@ -3,11 +3,11 @@
   (:require [clojure.core.async :as async]
             [clojure.string :as str]
             [kmet.extension :as ext]
-            [kmet.libs.concurrent :as concurrent]
-            [kmet.libs.crypto :as crypto]
-            [kmet.libs.json :as json]
-            [kmet.libs.http :as http]
-            [kmet.libs.theme :as theme]))
+            [kmet.host.concurrent :as concurrent]
+            [kmet.net.jwt :as crypto]
+            [kmet.net.json :as json]
+            [kmet.net.http :as http]
+            [kmet.tui.theme :as theme]))
 
 (def ^:private usage-url "https://chatgpt.com/backend-api/wham/usage")
 (def ^:private credits-url "https://chatgpt.com/backend-api/wham/rate-limit-reset-credits")

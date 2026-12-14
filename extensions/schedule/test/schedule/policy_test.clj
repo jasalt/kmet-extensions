@@ -1,7 +1,7 @@
 (ns schedule.policy-test
   (:require [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
-            [kmet.libs.concurrent :as concurrent]
+            [kmet.host.concurrent :as concurrent]
             [schedule.policy :as policy]
             [schedule.schedule :as sched]))
 

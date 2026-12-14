@@ -2,7 +2,7 @@
   (:require [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
             [kmet.extension :as ext]
-            [kmet.libs.json :as json]
+            [kmet.net.json :as json]
             [web-remote.core :as core]))
 
 ;; ─── helpers ───────────────────────────────────────────────────────────────

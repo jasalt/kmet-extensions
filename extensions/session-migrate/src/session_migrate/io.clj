@@ -4,7 +4,7 @@
   (:require [babashka.fs :as fs]
             [clojure.java.io :as io]
             [clojure.string :as str]
-            [kmet.libs.json :as json])
+            [kmet.net.json :as json])
   (:import [java.security MessageDigest]))
 
 (def max-bytes (* 256 1024 1024))
@@ -58,7 +58,7 @@
                    false))))))))))
 
 (defn- single-object? [line cancelled?]
-  ;; kmet.libs.json/read-str accepts trailing data. Find the outer object's
+  ;; kmet.net.json/read-str accepts trailing data. Find the outer object's
   ;; closing brace outside strings, then require only JSON whitespace after it.
   (let [s (str/trim line)]
     (when (str/starts-with? s "{")

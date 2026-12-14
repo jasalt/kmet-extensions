@@ -232,7 +232,7 @@ editor level. Test terminals that cannot distinguish Ctrl+Shift+E; the slash
 command remains the fallback.
 
 Never dereference UI/idle promises on the input thread. Use the supported
-`kmet.libs.concurrent/spawn` worker with cancellation and a generation token;
+`kmet.host.concurrent/spawn` worker with cancellation and a generation token;
 shutdown, dialog replacement and reload must invalidate outstanding work.
 The current custom-dialog reset/disposal path must not be assumed to resolve
 every pending promise. Stop workers without waiting indefinitely on it.

@@ -2,7 +2,7 @@
 (ns session-migrate.claude
   "Claude Code active-graph projection. Adapted from xhluca/session-migrate."
   (:require [clojure.string :as str]
-            [kmet.libs.crypto :as crypto]
+            [kmet.net.jwt :as crypto]
             [session-migrate.io :as mio]))
 
 (defn- value [row key] (get row (name key)))

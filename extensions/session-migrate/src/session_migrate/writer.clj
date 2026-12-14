@@ -3,7 +3,7 @@
   "Native kmet EDNL publication. Fresh identities; no source or target overwrites."
   (:require [babashka.fs :as fs]
             [clojure.string :as str]
-            [kmet.libs.json :as json]
+            [kmet.net.json :as json]
             [session-migrate.io :as mio]))
 
 (defn default-directory

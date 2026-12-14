@@ -3,7 +3,7 @@
 
   Port of pi-schedule src/lock.ts, adapted to the kmet idiom: the lock is an
   exclusively created *directory* (babashka fs/create-dir throws when the
-  path exists — the same primitive kmet.libs.edn-store uses), ownership is a
+  path exists — the same primitive kmet.host.fs uses), ownership is a
   token file inside it, and staleness is read from the directory's mtime (a
   wall-clock file-mtime comparison — a lock older than 30 minutes is presumed
   orphaned). Stale takeover moves the orphan aside with an atomic rename so

@@ -3,7 +3,7 @@
             [clojure.java.io :as io]
             [kmet.app.core :as core]
             [kmet.app.packages :as packages]
-            [kmet.libs.archive :as archive]))
+            [kmet.app.libs.archive :as archive]))
 
 (defn run [args]
   ;; A private per-process directory avoids cache races and stale sources. The

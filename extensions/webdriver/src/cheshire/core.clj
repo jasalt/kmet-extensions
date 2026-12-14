@@ -1,6 +1,6 @@
 (ns cheshire.core
-  "Shim: the slice of Cheshire Etaoin uses, over kmet.libs.json."
-  (:require [kmet.libs.json :as json]))
+  "Shim: the slice of Cheshire Etaoin uses, over kmet.net.json."
+  (:require [kmet.net.json :as json]))
 
 (defn parse-string
   ([s] (json/parse-string s))

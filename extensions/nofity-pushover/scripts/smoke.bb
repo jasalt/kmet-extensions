@@ -7,8 +7,8 @@
          '[kmet.app.extensions :as extensions]
          '[kmet.app.tools.core :as tools]
          '[kmet.config :as cfg]
-         '[kmet.libs.http :as http]
-         '[kmet.libs.json :as json])
+         '[kmet.net.http :as http]
+         '[kmet.net.json :as json])
 
 (fs/create-dirs "target")
 (let [dir (str (fs/create-temp-dir {:prefix "pushover-smoke-" :dir "target"}))

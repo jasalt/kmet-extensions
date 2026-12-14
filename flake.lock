@@ -1,19 +1,121 @@
 {
   "nodes": {
-    "kmet": {
+    "ai": {
       "flake": false,
       "locked": {
-        "lastModified": 1795198269,
-        "narHash": "sha256-JKZBQonepE9VP3itfiuBDKWaM0DrcXWE3895F3YmLCw=",
+        "lastModified": 1796849301,
+        "narHash": "sha256-AiMicPekACD3UsWozQUw3ZeutzAm4S6HkrKk4euWhGg=",
         "owner": "kmetia",
-        "repo": "kmet-agent",
-        "rev": "ee89a700ecf14e8e0c45797ddacbb63ced85d8c4",
+        "repo": "ai",
+        "rev": "c81ca1cb15e943e54b6753570fb3bfaa307f4c37",
         "type": "github"
       },
       "original": {
         "owner": "kmetia",
-        "ref": "v0.4.0",
+        "repo": "ai",
+        "rev": "c81ca1cb15e943e54b6753570fb3bfaa307f4c37",
+        "type": "github"
+      }
+    },
+    "hikap": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1795261897,
+        "narHash": "sha256-JvQXSFAocO/ok6Ng1FueXXZPiM9pOAoRRDDwSjP/CkM=",
+        "owner": "kmetia",
+        "repo": "hikap",
+        "rev": "f9db3d61ae0d0bc9dbaee1d47158e56daecfb2c6",
+        "type": "github"
+      },
+      "original": {
+        "owner": "kmetia",
+        "repo": "hikap",
+        "rev": "f9db3d61ae0d0bc9dbaee1d47158e56daecfb2c6",
+        "type": "github"
+      }
+    },
+    "host": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796848650,
+        "narHash": "sha256-4ADfwphqviogxVcsVKmSl8x+lTRoBr2hNOey+FhPS0s=",
+        "owner": "kmetia",
+        "repo": "host",
+        "rev": "60fe289c5a8323ad82bebd0581d713b4e56f0dcb",
+        "type": "github"
+      },
+      "original": {
+        "owner": "kmetia",
+        "repo": "host",
+        "rev": "60fe289c5a8323ad82bebd0581d713b4e56f0dcb",
+        "type": "github"
+      }
+    },
+    "kmet": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796938275,
+        "narHash": "sha256-qipT3+uEXql0Uio4ktDTrV/LT8lIF9XhBKSJcOeQUvo=",
+        "owner": "kmetia",
         "repo": "kmet-agent",
+        "rev": "7ed5582ecacaa3d350fa3bb1326b3375b01a16c4",
+        "type": "github"
+      },
+      "original": {
+        "owner": "kmetia",
+        "ref": "v0.6.1",
+        "repo": "kmet-agent",
+        "type": "github"
+      }
+    },
+    "loader": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796365991,
+        "narHash": "sha256-ZfhhJ6Kz3X6pqrXGFrfIkyRllZtMcJHGcUgyPxyYeq4=",
+        "owner": "kmetia",
+        "repo": "loader",
+        "rev": "051a65af66a2657006730250417b78f55d9355ff",
+        "type": "github"
+      },
+      "original": {
+        "owner": "kmetia",
+        "repo": "loader",
+        "rev": "051a65af66a2657006730250417b78f55d9355ff",
+        "type": "github"
+      }
+    },
+    "mcp": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796849305,
+        "narHash": "sha256-1WuEf5aycv/3yodYWItC/d69Z41ZiKYThbr9cFUwD1U=",
+        "owner": "kmetia",
+        "repo": "mcp",
+        "rev": "69d171aae0d29815ec3315e3a0b7b348d974e586",
+        "type": "github"
+      },
+      "original": {
+        "owner": "kmetia",
+        "repo": "mcp",
+        "rev": "69d171aae0d29815ec3315e3a0b7b348d974e586",
+        "type": "github"
+      }
+    },
+    "net": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796848655,
+        "narHash": "sha256-SrqtEmt8J8WyLP4Ii5k7F7si9mS6e7ZC/Kh7rCXksQ8=",
+        "owner": "kmetia",
+        "repo": "net",
+        "rev": "0add4ca3f8e245376167d0df3d18a086d3be062f",
+        "type": "github"
+      },
+      "original": {
+        "owner": "kmetia",
+        "repo": "net",
+        "rev": "0add4ca3f8e245376167d0df3d18a086d3be062f",
         "type": "github"
       }
     },
@@ -33,10 +135,106 @@
         "type": "github"
       }
     },
+    "reakt": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1795261856,
+        "narHash": "sha256-gltY5hbYE3AxU4M96nrY4UE91jnXyPf8vgkxOa2Gibs=",
+        "owner": "kmetia",
+        "repo": "reakt",
+        "rev": "e1e93d384906b208b40106f6035e6186d6ba843c",
+        "type": "github"
+      },
+      "original": {
+        "owner": "kmetia",
+        "repo": "reakt",
+        "rev": "e1e93d384906b208b40106f6035e6186d6ba843c",
+        "type": "github"
+      }
+    },
     "root": {
       "inputs": {
+        "ai": "ai",
+        "hikap": "hikap",
+        "host": "host",
         "kmet": "kmet",
-        "nixpkgs": "nixpkgs"
+        "loader": "loader",
+        "mcp": "mcp",
+        "net": "net",
+        "nixpkgs": "nixpkgs",
+        "reakt": "reakt",
+        "sklop": "sklop",
+        "srce": "srce",
+        "tk": "tk",
+        "tui": "tui"
+      }
+    },
+    "sklop": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796849249,
+        "narHash": "sha256-Ln7/R7ZD7BoCfxpfcdubtH2JUcYrGnvTihlG1EOPjp0=",
+        "owner": "kmetia",
+        "repo": "sklop",
+        "rev": "83aa45fcdae75b2b6546878aaf2e2bbeb55a554c",
+        "type": "github"
+      },
+      "original": {
+        "owner": "kmetia",
+        "repo": "sklop",
+        "rev": "83aa45fcdae75b2b6546878aaf2e2bbeb55a554c",
+        "type": "github"
+      }
+    },
+    "srce": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1795267922,
+        "narHash": "sha256-MsOc66bjmXvrG2gFQDW50PrFm4CO+iPZnSaH5fQiu7Y=",
+        "owner": "kmetia",
+        "repo": "srce",
+        "rev": "b3e78d4a70385d71237a517421345cc01ba09c27",
+        "type": "github"
+      },
+      "original": {
+        "owner": "kmetia",
+        "repo": "srce",
+        "rev": "b3e78d4a70385d71237a517421345cc01ba09c27",
+        "type": "github"
+      }
+    },
+    "tk": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1795269966,
+        "narHash": "sha256-AWdFOE2I1aIGMliyPP6bO/aKBIorKls2Op1Bq7AFrzY=",
+        "owner": "kmetia",
+        "repo": "tk",
+        "rev": "f70782c15b1a6a7d48ce82a852b53192fe7e00b3",
+        "type": "github"
+      },
+      "original": {
+        "owner": "kmetia",
+        "repo": "tk",
+        "rev": "f70782c15b1a6a7d48ce82a852b53192fe7e00b3",
+        "type": "github"
+      }
+    },
+    "tui": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796810606,
+        "narHash": "sha256-VOilXZgu7gAqkbTQoH7nDKdrM2reATUXACEEnH7weSY=",
+        "owner": "kmetia",
+        "repo": "tui",
+        "rev": "33ed722557adda6d5bdee48b097cb90110aa1e45",
+        "type": "github"
+      },
+      "original": {
+        "owner": "kmetia",
+        "repo": "tui",
+        "rev": "33ed722557adda6d5bdee48b097cb90110aa1e45",
+        "type": "github"
       }
     }
   },

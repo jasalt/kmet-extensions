@@ -10,8 +10,8 @@
          '[kmet.app.ui.footer-data-provider :as fdp]
          '[kmet.config :as cfg]
          '[kmet.modes.interactive.ui-registry :as ui-registry]
-         '[kmet.libs.http :as http]
-         '[kmet.libs.json :as json])
+         '[kmet.net.http :as http]
+         '[kmet.net.json :as json])
 
 (let [artifact (str (fs/path (fs/parent *file*) "../src"))
       calls (atom [])

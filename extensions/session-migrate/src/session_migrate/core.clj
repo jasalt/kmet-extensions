@@ -4,7 +4,7 @@
   (:require [babashka.fs :as fs]
             [clojure.string :as str]
             [kmet.extension :as ext]
-            [kmet.libs.json :as json]
+            [kmet.net.json :as json]
             [session-migrate.claude :as claude]
             [session-migrate.io :as mio]
             [session-migrate.writer :as writer]))

@@ -5,4 +5,9 @@
 {:deps {etaoin/etaoin {:mvn/version "1.1.43"
                        :exclusions [cheshire/cheshire
                                     org.babashka/http-client
-                                    org.clojure/tools.logging]}}}
+                                    org.clojure/tools.logging
+                                    ;; The host shares its own babashka.fs and
+                                    ;; babashka.process; a Maven copy would be
+                                    ;; loaded into the SCI context instead.
+                                    babashka/fs
+                                    babashka/process]}}}

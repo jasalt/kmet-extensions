@@ -160,7 +160,7 @@ agent with your permissions; treat it like a shell. Stop it when done.
 ## Design
 
 - `http.clj` — a tiny HTTP/1.1 server on `java.net.ServerSocket`, one thread
-  per connection (`kmet.libs.concurrent/spawn`); plain replies use
+  per connection (`kmet.host.concurrent/spawn`); plain replies use
   `Connection: close`, `/events` stays open as SSE. All Java interop lives here.
 - `view.clj` — a small escaping hiccup renderer, the page shell and the
   `#status`, `#transcript`, `#live`, `#activity`, `#notice` and `#statusline`

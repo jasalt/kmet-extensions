@@ -19,7 +19,7 @@
       (is (seq (get-in @state [:handlers :agent-settled])) "privilege settle bound")
       (is (seq (get-in @state [:handlers :session-before-compact])))
       (is (seq (get-in @state [:handlers :compaction-end])))
-      (is (seq (:tool-call-hooks @state)) "the privilege hook registered")
+      (is (seq (:tool-hooks @state)) "the privilege hook registered")
       (is (map? r) "init returns the runner")
       (is (false? @(:stop r)))
       (finally

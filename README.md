@@ -69,17 +69,22 @@ avoid installing a second copy of these extensions under another path.
 Credentials are still required for providers and Pushover. `/reload` reads the
 same immutable Nix-store extension sources; restart `nix run` after source edits.
 
-`flake.lock` pins nixpkgs (including Babashka 1.13.229) and upstream kmet
-**v0.4.0** (`ee89a700ecf14e8e0c45797ddacbb63ced85d8c4`). The launcher and
-standalone artifact both report `kmet v0.4.0`. Nix fetches Maven dependencies with
+`flake.lock` pins nixpkgs and upstream kmet **v0.6.1**
+(`7ed5582ecacaa3d350fa3bb1326b3375b01a16c4`), plus the eleven library
+repositories upstream split out of kmet (`loader`, `reakt`, `hikap`, `srce`,
+`tk`, `tui`, `host`, `net`, `mcp`, `ai`, `sklop`), each pinned to the
+`:git/sha` in kmet's `deps.edn`. Babashka is the upstream **1.13.231** release
+binary (kmet v0.6.1 needs ≥ 1.13.231; nixpkgs still ships 1.13.229). The
+launcher and standalone artifact both report `kmet v0.6.1`. Nix fetches Maven dependencies with
 a content hash and builds kmet's Babashka uberjar; Java is a build-time tool
 only. First launch downloads/builds dependencies; later launches reuse the
 Nix store, without Maven resolution at startup. Linux and macOS on x86-64 and
 ARM64 are exposed; Linux x86-64 was tested.
 
 Maintainers: update nixpkgs with `nix flake update nixpkgs`. To update kmet,
-change `inputs.kmet.url` in `flake.nix`, run `nix flake update kmet`, then
-`nix build`. If its dependencies changed, temporarily set the Maven
+change `inputs.kmet.url` in `flake.nix`, then set each library input URL to the
+`:git/sha` in the new tag's `deps.edn` (and the Babashka version/hashes if
+`:min-bb-version` rose), run `nix flake lock`, then `nix build`. If its dependencies changed, temporarily set the Maven
 `outputHash` to `pkgs.lib.fakeHash`, build, and replace it with the reported
 `got: sha256-…` hash. Commit both `flake.nix` and `flake.lock`. Validate with:
 
@@ -123,7 +128,7 @@ cp result/bin/kmet-extensions /path/to/destination/kmet-extensions
 ```
 
 On Linux x86-64, `nix build .#standalone` produces
-one approximately 76 MiB executable: static Babashka 1.13.229 with kmet,
+one approximately 76 MiB executable: static Babashka 1.13.231 with kmet,
 its Clojure dependencies, and all nine extensions appended as a JAR. Copy
 the executable itself, not the `result` symlink. The destination needs no
 Nix, Java, Babashka installation, or companion source files. Portable binaries
@@ -154,7 +159,12 @@ bb start install ../kmet-extensions/extensions/<name>/src    # from the kmet che
 
 Add `--local` for project scope, then restart kmet or run `/reload`.
 
-The v0.3.1 upgrade uses the shared `kmet.libs.theme`, `kmet.reakt.*` and
+The v0.6.1 upgrade follows upstream's split of `kmet.libs.*`: `kmet.net.json`,
+`kmet.net.http`, `kmet.net.oauth`, `kmet.net.jwt` (was `libs.crypto`),
+`kmet.host.concurrent`, `kmet.host.fs` (`with-file-lock`), `kmet.tui.theme`,
+`kmet.tui.terminal-image`, `kmet.app.libs.host` and `kmet.app.libs.archive`.
+Upstream dropped `kmet.libs.log`; the webdriver `tools.logging` shim now calls
+`kmet.app.debug/log`. The v0.3.1 upgrade uses the shared `kmet.tui.theme`, `kmet.reakt.*` and
 `kmet.hikap.*` namespaces. Schedule privilege enforcement uses `ext/on-tool`
 middleware: blocked calls never invoke `next`; allowed calls invoke it once.
 Session migration computes SHA-256 directly rather than importing a private

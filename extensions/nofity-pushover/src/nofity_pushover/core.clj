@@ -3,9 +3,9 @@
   (:require [babashka.fs :as fs]
             [clojure.string :as str]
             [kmet.extension :as ext]
-            [kmet.libs.http :as http]
-            [kmet.libs.json :as json]
-            [kmet.libs.oauth :as oauth]))
+            [kmet.net.http :as http]
+            [kmet.net.json :as json]
+            [kmet.net.oauth :as oauth]))
 
 (def ^:private status-key "nofity-pushover")
 (def ^:private endpoint "https://api.pushover.net/1/messages.json")

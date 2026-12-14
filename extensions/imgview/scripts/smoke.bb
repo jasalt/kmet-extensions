@@ -11,9 +11,9 @@
          '[kmet.ai.api.shared :as wire]
          '[kmet.app.ui.tool-execution :as tool-ui]
          '[kmet.config :as config]
-         '[kmet.libs.crypto :as crypto]
-         '[kmet.libs.http :as http]
-         '[kmet.libs.terminal-image :as timg]
+         '[kmet.net.jwt :as crypto]
+         '[kmet.net.http :as http]
+         '[kmet.tui.terminal-image :as timg]
          '[kmet.tui.protocols :as protocols])
 
 (fs/create-dirs "target")

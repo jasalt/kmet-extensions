@@ -12,7 +12,7 @@
             [babashka.fs :as fs]
             [clojure.edn :as edn]
             [clojure.string :as str]
-            [kmet.libs.edn-store :as edn-store]))
+            [kmet.host.fs :as host-fs]))
 
 (def max-history
   "Max ledger lines retained in memory for history / idempotency."
@@ -79,7 +79,7 @@
   ([file run max-bytes]
    (try
      (fs/create-dirs (fs/parent file))
-     (edn-store/with-file-lock (str file ".lock")
+     (host-fs/with-file-lock (str file ".lock")
        (fn []
          (spit file (str (pr-str run) "\n") :append true)
          (rotate-locked! file max-bytes)))

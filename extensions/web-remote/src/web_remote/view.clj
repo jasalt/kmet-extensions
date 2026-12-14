@@ -3,7 +3,7 @@
   session text never reaches the page as markup. Messages render as plain text
   in <pre>; no markdown."
   (:require [clojure.string :as str]
-            [kmet.libs.json :as json]))
+            [kmet.net.json :as json]))
 
 ;; ─── hiccup → HTML ─────────────────────────────────────────────────────────
 

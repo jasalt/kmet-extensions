@@ -4,7 +4,7 @@
             [babashka.fs :as fs]
             [clojure.edn :as edn]
             [clojure.string :as str]
-            [kmet.libs.json :as json]
+            [kmet.net.json :as json]
             [session-migrate.claude :as claude]
             [session-migrate.io :as mio]
             [session-migrate.writer :as sut]

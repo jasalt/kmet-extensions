@@ -2,7 +2,7 @@
 ;; Test-only provider/probe extension. Loaded only in an isolated integration HOME.
 (ns migration-probe
   (:require [kmet.extension :as ext]
-            [kmet.libs.json :as json]))
+            [kmet.net.json :as json]))
 
 (defn init [api]
   (ext/models-register-provider!

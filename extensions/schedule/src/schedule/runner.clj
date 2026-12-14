@@ -22,7 +22,7 @@
             [babashka.process :as proc]
             [clojure.string :as str]
             [kmet.extension :as ext]
-            [kmet.libs.concurrent :as concurrent]
+            [kmet.host.concurrent :as concurrent]
             [schedule.action :as action]
             [schedule.ledger :as ledger]
             [schedule.lock :as lock]

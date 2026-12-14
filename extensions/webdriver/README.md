@@ -136,9 +136,9 @@ provides small shims with the same namespace names:
 
 | excluded | problem | shim |
 |---|---|---|
-| `cheshire` | Jackson reflection is not available in the bb native image | `cheshire.core`/`cheshire.factory` over `kmet.libs.json` |
-| `babashka.http-client` | Direct use is blocked in extensions | `babashka.http-client/request` over `kmet.libs.http` (`:proxy :none`, because WebDriver runs on localhost) |
-| `tools.logging` | Needs `agent`, which kmet's SCI context does not have | debug/info are dropped; warn/error go to `kmet.libs.log` |
+| `cheshire` | Jackson reflection is not available in the bb native image | `cheshire.core`/`cheshire.factory` over `kmet.net.json` |
+| `babashka.http-client` | Direct use is blocked in extensions | `babashka.http-client/request` over `kmet.net.http` (`:proxy :none`, because WebDriver runs on localhost) |
+| `tools.logging` | Needs `agent`, which kmet's SCI context does not have | debug/info are dropped; warn/error go to `kmet.app.debug/log` |
 
 One Etaoin call also needed a workaround: `fill` iterates
 `String.codePoints()` as an `IntStream`, and that class is not exposed. The

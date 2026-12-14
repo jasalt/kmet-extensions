@@ -7,7 +7,7 @@
    values (next-run-at, job timestamps); every duration and sliding window
    (the create limiter) runs on the monotonic clock."
   (:require [clojure.string :as str]
-            [kmet.libs.concurrent :as concurrent]
+            [kmet.host.concurrent :as concurrent]
             [schedule.schedule :as sched]))
 
 (def tick-ms

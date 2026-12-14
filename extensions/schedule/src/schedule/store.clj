@@ -5,7 +5,7 @@
   Port of pi-schedule src/store.ts, transposed to EDN. All timestamps are
   epoch-millis longs. Corrupt / wrong-version files are quarantined (renamed
   to <file>.corrupt-<ts>), never silently wiped; mutations take the
-  kmet.libs.edn-store file lock and re-read inside the lock (cross-session
+  kmet.host.fs file lock and re-read inside the lock (cross-session
   read-modify-write). Provenance is which file a row was loaded from — rows
   in the project file are always project jobs of that root, never the row's
   own :scope label (pi's trust-gate relabeling fix)."
@@ -13,7 +13,7 @@
             [babashka.fs :as fs]
             [clojure.edn :as edn]
             [clojure.string :as str]
-            [kmet.libs.edn-store :as edn-store]
+            [kmet.host.fs :as host-fs]
             [schedule.action :as action]
             [schedule.policy :as policy]
             [schedule.schedule :as sched]))
@@ -136,13 +136,13 @@
       (finally (fs/delete-if-exists tmp)))))
 
 (defn- with-store-lock
-  "Run F with the per-file store lock held (the edn-store directory lock;
+  "Run F with the per-file store lock held (the kmet.host.fs directory lock;
    never nest — callers inside a lock must read/write raw). The parent dir
    is created first: the first-ever write cannot otherwise take a lock in a
    directory that does not exist yet."
   [file f]
   (fs/create-dirs (fs/parent file))
-  (edn-store/with-file-lock (str file ".lock") f))
+  (host-fs/with-file-lock (str file ".lock") f))
 
 (defn- job-file
   [paths job]

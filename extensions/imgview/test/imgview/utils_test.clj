@@ -7,7 +7,7 @@
             [imgview.codec :as codec]
             [imgview.fixtures :as f]
             [imgview.utils :as utils]
-            [kmet.libs.http :as http]))
+            [kmet.net.http :as http]))
 
 (use-fixtures :each f/with-scratch)
 

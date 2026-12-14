@@ -2,7 +2,7 @@
   "Request-local completion menus; the TUI provider owns matching and edits."
   (:require [clojure.string :as str]
             [kmet.extension :as ext]
-            [kmet.libs.json :as json]
+            [kmet.net.json :as json]
             [kmet.tui.autocomplete :as ac]
             [web-remote.http :as http]
             [web-remote.view :as view]))

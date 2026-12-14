@@ -6,7 +6,7 @@
             [imgview.fixtures :as f]
             [imgview.utils :as utils]
             [kmet.extension :as ext]
-            [kmet.libs.terminal-image :as terminal-image]
+            [kmet.tui.terminal-image :as terminal-image]
             [kmet.hikap.core :as h]
             [kmet.tui.protocols :as protocols]))
 

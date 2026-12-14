@@ -1,7 +1,7 @@
 (ns babashka.http-client
-  "Shim: the slice of babashka.http-client Etaoin uses, over kmet.libs.http.
+  "Shim: the slice of babashka.http-client Etaoin uses, over kmet.net.http.
   WebDriver is a local control channel, so the proxy is bypassed."
-  (:require [kmet.libs.http :as http]))
+  (:require [kmet.net.http :as http]))
 
 (def default-timeout-ms 60000)
 

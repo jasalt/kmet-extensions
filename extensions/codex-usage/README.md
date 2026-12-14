@@ -55,7 +55,7 @@ model's base URL plus `/codex/usage`, `/codex/resets`, or `/codex/reset`.
 The provider must implement the adapter endpoints; an ordinary OpenAI API
 endpoint will not work. No credentials are read directly from disk.
 
-All requests use `kmet.libs.http` (proxy settings honored), with a 15-second
+All requests use `kmet.net.http` (proxy settings honored), with a 15-second
 timeout. The original `originator: pi` header is retained for native requests.
 
 ## Development

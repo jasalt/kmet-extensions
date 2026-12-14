@@ -71,7 +71,7 @@ The essential structure:
 | Handoff delivery | `ext/send-user-message` (`:deliver-as :follow-up`) |
 | Command context | `ctx` carries `:mode`, `:has-ui`, `:cwd`, `:model`, `:thinking-level`, `:is-idle`, `:is-project-trusted`, `:get-system-prompt` (`build-extension-context`) |
 | Model registry | `(:models api)`: `find`, `get-api-key-and-headers`, `has-configured-auth`, `get-provider-auth-status`, `get-registered-provider-config` — enough for `resolveBtwModel`'s override/fallback logic |
-| Background work | `kmet.libs.concurrent/spawn` daemon threads (no `future` under SCI) |
+| Background work | `kmet.host.concurrent/spawn` daemon threads (no `future` under SCI) |
 | Skill | `io/resource "skills/btw/SKILL.md"` + `ext/register-skill!` with `{:location "btw:skills/btw/SKILL.md"}` |
 
 ### 3.2 The blocking gap: no sub-session capability
@@ -96,7 +96,7 @@ So under the current contract a btw port **cannot**:
   equivalent is internal).
 
 **Rejected alternative:** implement the provider wire inside the extension —
-`kmet.libs.http` + `models/get-api-key-and-headers` + `get-all-tools`
+`kmet.net.http` + `models/get-api-key-and-headers` + `get-all-tools`
 `:execute` fns could, in principle, drive a hand-rolled agent loop. Rejected:
 it duplicates `kmet.ai.api/*` (~2,900 lines of wire builders plus the 890-line
 SSE layer), forks every provider/thinking feature kmet fixes, and turns the
@@ -215,7 +215,7 @@ btw/
 State and concurrency: keep the upstream shape — atoms for
 `pending-thread`, `pending-mode`, model/thinking overrides, transcript state,
 `lifecycle-generation`, and serialized submission/creation queues — but with
-`kmet.libs.concurrent/spawn` workers instead of promise chains: overlay
+`kmet.host.concurrent/spawn` workers instead of promise chains: overlay
 submits, child creation, and handoffs run on spawned threads; every callback
 re-checks the generation token before touching state; UI refresh goes through
 the overlay's refresh atom + `tui-request-render`. Never deref a child

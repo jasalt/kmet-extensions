@@ -1,7 +1,7 @@
 ;; Copyright (c) 2026 Jarkko Saltiola; SPDX-License-Identifier: MIT
 (ns session-migrate.test-support
   (:require [babashka.fs :as fs]
-            [kmet.libs.json :as json]))
+            [kmet.net.json :as json]))
 
 (def root (or (System/getenv "SESSION_MIGRATE_ROOT") (str (fs/cwd))))
 (def native-fixture (str (fs/path root "testdata/claude-native.jsonl")))

@@ -1,7 +1,7 @@
 (ns watcher.files
   (:require [babashka.fs :as fs]
             [clojure.string :as str]
-            [kmet.libs.json :as json]
+            [kmet.net.json :as json]
             [watcher.parser :as parser]))
 
 (def defaults

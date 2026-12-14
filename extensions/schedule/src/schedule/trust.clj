@@ -11,7 +11,7 @@
             [babashka.fs :as fs]
             [clojure.edn :as edn]
             [clojure.string :as str]
-            [kmet.libs.edn-store :as edn-store]))
+            [kmet.host.fs :as host-fs]))
 
 (def ^:private trust-version 1)
 
@@ -47,7 +47,7 @@
   Corrupt registries are replaced — the file is rewritten whole anyway."
   [file project-root now-ms]
   (fs/create-dirs (fs/parent file))
-  (edn-store/with-file-lock (str file ".lock")
+  (host-fs/with-file-lock (str file ".lock")
     (fn []
       (let [registry (or (read-file-map file) {:version trust-version :projects {}})
             updated (assoc-in registry [:projects (normalize-root project-root)] {:trusted-at now-ms})

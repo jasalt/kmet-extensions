@@ -81,7 +81,7 @@ The preserved tool name is `notify_human`, with these parameters:
 
 Title/message/URL/URL-title limits are 250/1024/512/100 characters, matching
 the Pi extension. Requests are form-encoded POSTs to Pushover through
-`kmet.libs.http`, honor the host's proxy configuration, have a 15-second
+`kmet.net.http`, honor the host's proxy configuration, have a 15-second
 transport timeout, and do not follow redirects. Tool cancellation is checked
 before and after the request; the abort atom is forwarded to HTTP (in-flight
 cancellation is supported by the curl transport, not the native transport).

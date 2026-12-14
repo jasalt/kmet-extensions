@@ -1,15 +1,15 @@
 (ns clojure.tools.logging
   "Shim: tools.logging needs `agent`, which kmet's SCI context lacks. Etaoin's
   log calls are diagnostics: debug/info are dropped, warnings and errors go
-  through kmet.libs.log."
-  (:require [kmet.libs.log :as log]))
+  through kmet.app.debug/log (the --debug file)."
+  (:require [kmet.app.debug :as log]))
 
 (defn- split-ex [args]
   (if (instance? Throwable (first args)) [(first args) (rest args)] [nil args]))
 
 (defn- report! [level ex msg]
   (let [msg (str "etaoin " (name level) ": " msg)]
-    (if ex (log/log! msg ex) (log/log! msg))))
+    (if ex (log/log msg ex) (log/log msg))))
 
 (defn log-plain [level args]
   (let [[ex args] (split-ex args)] (report! level ex (apply str args))))
