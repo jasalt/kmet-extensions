@@ -7,7 +7,9 @@ verification before production use.
 
 The `schedule` tool manages interval, daily-local-time, and one-shot jobs.
 Kinds are `prompt`, `shell`, `notify`, and `message`; actions are `create`,
-`list`, `cancel`, `enable`, `disable`, `run_now`, `history`, and `trust`.
+`list_active`, `list`, `cancel`, `enable`, `disable`, `run_now`, `history`, and `trust`.
+`list_active` shows only jobs that can still fire; `list` adds paused and
+finished ones.
 See `src/skills/schedule/SKILL.md` for the tool workflow.
 
 ![schedule demo](demo.webp)

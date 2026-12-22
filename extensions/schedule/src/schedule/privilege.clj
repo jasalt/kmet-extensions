@@ -78,7 +78,7 @@
   [tool-name args]
   (let [action (or (get args "action") (get args :action))]
     (and (= "schedule" (str/lower-case (str tool-name)))
-         (not (contains? #{:list :history} (policy/as-keyword action))))))
+         (not (contains? #{:list :list-active :history} (policy/as-keyword action))))))
 
 (defn- block
   [reason]

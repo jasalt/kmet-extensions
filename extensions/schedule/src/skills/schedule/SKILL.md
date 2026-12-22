@@ -1,6 +1,6 @@
 ---
 name: schedule
-description: 'Schedule recurring agent tasks and actions — POLLS (CI / build / deploy / test / PR status), periodic checks, security reviews, version checks, reminders, scans. Owns the `schedule` tool (create / list / cancel / run_now / history) AND the design choices: kind (prompt/shell/notify/message), every-vs-dailyAt, tier (read_only/suggest/mutate), wakeOn for shell, missed-window policy, project-vs-global scope, and how to write a self-contained prompt that survives as an isolated run. Use when the user wants to POLL, WATCH, or CHECK something repeatedly — "poll the CI/build/deploy/tests", "check every N minutes", "check periodically", "watch for", "watch the", "keep an eye on", "monitor", "ping me when", "alert me if", "tell me if X", "see if it is done yet", "wait until" — or says "every day", "hourly", "daily at", "schedule", "recurring", "periodic", "remind me", "cron", or wants automated / repeating agent work.'
+description: 'Schedule recurring agent tasks and actions — POLLS (CI / build / deploy / test / PR status), periodic checks, security reviews, version checks, reminders, scans. Owns the `schedule` tool (create / list_active / list / cancel / run_now / history) AND the design choices: kind (prompt/shell/notify/message), every-vs-dailyAt, tier (read_only/suggest/mutate), wakeOn for shell, missed-window policy, project-vs-global scope, and how to write a self-contained prompt that survives as an isolated run. Use when the user wants to POLL, WATCH, or CHECK something repeatedly — "poll the CI/build/deploy/tests", "check every N minutes", "check periodically", "watch for", "watch the", "keep an eye on", "monitor", "ping me when", "alert me if", "tell me if X", "see if it is done yet", "wait until" — or says "every day", "hourly", "daily at", "schedule", "recurring", "periodic", "remind me", "cron", or wants automated / repeating agent work.'
 ---
 
 # Schedule — recurring agent tasks
@@ -53,7 +53,7 @@ is **no background OS daemon** — jobs fire only while kmet is open.
 
 ```
 schedule
-  action: create | list | cancel | enable | disable | run_now | history
+  action: create | list_active | list | cancel | enable | disable | run_now | history
   name          (create) short label
   kind          (create) prompt | shell | notify | message   (default prompt)
   prompt        (create) task/reminder text; optional shell follow-up
@@ -73,7 +73,7 @@ schedule
 ```
 
 **Interval rules:** min `1m`, max `90d`; `once` allows seconds (`30s`) up to `90d`.
-**Always `list` before `create`** to avoid duplicate jobs (no auto-dedup).
+**Always `list_active` before `create`** to avoid duplicate jobs (no auto-dedup).
 **Terminated jobs** (once fired / maxRuns reached) are disabled and skipped by due scans; re-enable clears the flag, or cancel + recreate.
 
 ## Decisions
@@ -242,7 +242,10 @@ schedule action=create name="standup-prep"
   - `schedule action=run_now id=<id>` — fires once immediately and reports the
     **actual** status (`ok` / `locked` / `error` / `skipped`), never fake success.
   - `schedule action=history id=<id>` — append-only forensic trail of past runs.
-  - `schedule action=list` — current jobs, next/last run, run count, last status.
+  - `schedule action=list_active` — jobs that can still fire: next/last run, run
+    count, last status. Use this by default.
+  - `schedule action=list` — the same plus paused and finished jobs; use it to
+    find one to re-enable or cancel.
 - **Privilege failures are silent-ish.** If a `read_only` job tries to run
   `bash`, the call is blocked and the run likely errors. Check `history` if a
   job's `lastStatus` is `error`.

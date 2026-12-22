@@ -1,8 +1,8 @@
 (ns schedule.tool
   "The agent-facing 'schedule' tool.
 
-  Port of pi-schedule src/tool.ts. Actions: create | list | cancel | enable
-  | disable | run_now | history | trust. Job kinds (create kind): :prompt |
+  Port of pi-schedule src/tool.ts. Actions: create | list_active | list |
+  cancel | enable | disable | run_now | history | trust. Job kinds (create kind): :prompt |
   :shell | :notify | :message. The execute fn is contextual (needs ctx.cwd
   for scope resolution and run-now's lookup), so it receives
   (fn [args on-update signal ctx]). Tool args arrive with the JSON schema's
@@ -22,7 +22,7 @@
 (def ^:private arg-spec
   "The tool's parameter schema (pi ScheduleParams — the model-facing names
   match pi verbatim)."
-  {:action {:type :string :description "create | list | cancel | enable | disable | run_now | history | trust"}
+  {:action {:type :string :description "create | list_active (jobs that can still fire) | list (also paused and finished) | cancel | enable | disable | run_now | history | trust"}
    :name {:type :string :description "Job name (create)" :optional? true}
    :kind {:type :string
           :description "What fires when due (create): prompt (default) | shell | notify | message"
@@ -220,16 +220,35 @@
                       (str "Next run: " (sched/format-relative (:next-run-at job) (System/currentTimeMillis)) ".")
                       (str "Use schedule action=run_now id=" (:id job) " to fire immediately.")])))))))
 
+(defn- hidden-note
+  "A line counting the paused and finished jobs in HIDDEN, or nil."
+  [hidden]
+  (when (seq hidden)
+    (let [finished (count (filter :terminated hidden))
+          paused (- (count hidden) finished)]
+      (str "Not shown: " paused " paused, " finished " finished (action=list shows all)."))))
+
 (defn- handle-list
-  [paths cwd trust-file now-ms]
-  (let [jobs (store/list-for-cwd paths cwd)
+  "List the jobs visible from CWD; ACTIVE-ONLY? leaves out paused and finished
+  ones and says how many."
+  [paths cwd trust-file now-ms active-only?]
+  (let [all (store/list-for-cwd paths cwd)
+        active? (fn [j] (and (:enabled j) (not (:terminated j))))
+        jobs (if active-only? (filter active? all) all)
+        note (when active-only? (hidden-note (remove active? all)))
         untrusted? (fn [j] (and (= :project (:scope j))
                                 (not (trust/trusted? trust-file (or (:project-path j) cwd)))))]
-    (if (empty? jobs)
+    (cond
+      (and (empty? jobs) note)
+      (text-result (str "No active scheduled jobs. " note))
+
+      (empty? jobs)
       (text-result "No scheduled jobs. Create one with action=create, name, kind (optional), prompt or command, and every or dailyAt.")
+
+      :else
       (text-result
        (str/join "\n"
-                 (concat ["Scheduled jobs:"]
+                 (concat [(if active-only? "Active scheduled jobs:" "Scheduled jobs:")]
                          (map (fn [j]
                                 (str (summarize-job j now-ms)
                                      (when (untrusted? j)
@@ -238,7 +257,8 @@
                          (when (some untrusted? jobs)
                            [(str "\n" (count (filter untrusted? jobs))
                                  " project job(s) are in an untrusted project: they never auto-fire. "
-                                 "Inspect .kmet/schedule.edn first, then run schedule action=trust to allow auto-fire.")])))))))
+                                 "Inspect .kmet/schedule.edn first, then run schedule action=trust to allow auto-fire.")])
+                         (when note [(str "\n" note)])))))))
 
 (defn- handle-trust
   [runner cwd]
@@ -324,7 +344,8 @@
                          :label "Schedule"
                          :description
                          (str "Manage scheduled agent tasks and actions (reviews, polls, shell checks, reminders). "
-                              "Actions: create, list, cancel, enable, disable, run_now, history, trust. "
+                              "Actions: create, list_active, list, cancel, enable, disable, run_now, history, trust. "
+                              "Prefer list_active; list also includes paused and finished jobs. "
                               "Create kind: prompt (default) | shell | notify | message. "
                               "Schedules: every \"30m\"/\"2h\"/\"1d\" or dailyAt \"09:00\" (local time), or once \"10m\" (one-shot). "
                               "Defaults: tier=read_only (shell→mutate), missedWindow=catch_up_one. "
@@ -340,7 +361,8 @@
                              (try
                                (case action-name
                                  "create" (handle-create api runner limiter paths cwd ctx args)
-                                 "list" (handle-list paths cwd (:trust-file runner) (System/currentTimeMillis))
+                                 "list_active" (handle-list paths cwd (:trust-file runner) (System/currentTimeMillis) true)
+                                 "list" (handle-list paths cwd (:trust-file runner) (System/currentTimeMillis) false)
                                  "cancel" (handle-cancel paths id cwd)
                                  "enable" (handle-enable paths id cwd true)
                                  "disable" (handle-enable paths id cwd false)

@@ -41,6 +41,7 @@
     (testing "known-read allowlist passes"
       (doseq [t ["read" "grep" "find" "ls"]]
         (is (nil? (call-tool tool-hook t {"path" "x"})) (str t " should pass")))
+      (is (nil? (call-tool tool-hook "schedule" {"action" "list_active"})))
       (is (nil? (call-tool tool-hook "schedule" {"action" "list"}))
           "schedule list is a read"))
     (testing "mutating/unknown tools fail closed with :terminate"
