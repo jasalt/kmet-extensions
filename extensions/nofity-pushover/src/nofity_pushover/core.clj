@@ -93,7 +93,7 @@
         response (try
                    (http/request {:url endpoint :method :post :body body
                                   :headers {"Content-Type" "application/x-www-form-urlencoded"}
-                                  :throw? false :timeout-ms 15000 :signal signal
+                                  :throw? false :timeout 15000 :signal signal
                                   :follow-redirects false})
                    (catch Exception e
                      (throw (ex-info (str "Pushover request failed: " (redact (ex-message e) config))

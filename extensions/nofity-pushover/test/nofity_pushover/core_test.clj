@@ -146,7 +146,7 @@
         (is (= "application/x-www-form-urlencoded" (get-in request [:headers "Content-Type"])))
         (is (= false (:throw? request)))
         (is (= false (:follow-redirects request)))
-        (is (= 15000 (:timeout-ms request)))
+        (is (= 15000 (:timeout request)))
         (is (identical? signal (:signal request)))
         (is (= "u &+" (get fields "user")))
         (is (= "t/=+" (get fields "token")))
