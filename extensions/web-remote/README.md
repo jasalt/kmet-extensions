@@ -153,7 +153,7 @@ set the thinking level, compact, rename the session and start a new session
   The page sends a strict CSP (`'unsafe-eval'` is required by Datastar
   expressions), `X-Frame-Options: DENY`, `no-store` and `no-referrer`.
 - The HTTP server caps request lines (8 KiB), headers (64), bodies (256 KiB),
-  connections (32) and applies a 10 s read timeout.
+  connections (32) and gives each request 10 s to arrive.
 
 Anyone with the URL (or local access to your browser profile) controls the
 agent with your permissions; treat it like a shell. Stop it when done.

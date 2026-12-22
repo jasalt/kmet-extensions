@@ -1,13 +1,13 @@
 (ns web-remote.http
   "A minimal HTTP/1.1 server on a loopback ServerSocket: one daemon thread per
-  connection, bounded request size, a read timeout, `Connection: close` for
+  connection, bounded request size, a deadline for reading a request, `Connection: close` for
   plain replies and long-lived SSE streams. All Java interop of the extension
   lives here."
   (:require [clojure.string :as str]
             [kmet.host.concurrent :as concurrent]))
 
 (def limits
-  {:line 8192 :headers 64 :body (* 256 1024) :read-timeout-ms 10000 :connections 32})
+  {:line 8192 :headers 64 :body (* 256 1024) :request-timeout-ms 10000 :connections 32})
 
 ;; ─── request parsing ────────────────────────────────────────────────────────
 
@@ -18,9 +18,10 @@
 
 (defn- read-line!
   "One CRLF/LF-terminated ISO-8859-1 line, at most MAX bytes; nil at EOF."
-  [in max]
+  [in max before-read!]
   (let [sb (StringBuilder.)]
     (loop []
+      (before-read!)
       (let [b (.read in)]
         (cond
           (neg? b) (when (pos? (.length sb)) (str sb))
@@ -28,11 +29,12 @@
           (>= (.length sb) max) (throw (ex-info "line too long" {:status 431}))
           :else (do (.append sb (char b)) (recur)))))))
 
-(defn- read-body! [in n]
+(defn- read-body! [in n before-read!]
   (let [buf (byte-array n)]
     (loop [off 0]
       (if (< off n)
-        (let [r (.read in buf off (- n off))]
+        (let [_ (before-read!)
+              r (.read in buf off (- n off))]
           (if (neg? r)
             (throw (ex-info "truncated body" {:status 400}))
             (recur (+ off r))))
@@ -59,14 +61,15 @@
 
 (defn read-request
   "Parse one request from IN (an InputStream). Throws ex-info with :status on
-  a malformed or oversized request; nil when the peer sent nothing."
-  [in]
-  (when-let [line (read-line! in (:line limits))]
+  a malformed or oversized request; nil when the peer sent nothing.
+  BEFORE-READ! runs ahead of every read and may throw to give up."
+  [in before-read!]
+  (when-let [line (read-line! in (:line limits) before-read!)]
     (let [[method target version] (str/split line #" ")
           _ (when-not (and method target (some-> version (str/starts-with? "HTTP/1.")))
               (throw (ex-info "bad request line" {:status 400})))
           headers (loop [hs {} n 0]
-                    (let [l (read-line! in (:line limits))]
+                    (let [l (read-line! in (:line limits) before-read!)]
                       (cond
                         (or (nil? l) (= "" l)) hs
                         (>= n (:headers limits)) (throw (ex-info "too many headers" {:status 431}))
@@ -86,7 +89,7 @@
        :query (parse-query query)
        :headers headers
        :cookies (parse-cookies (get headers "cookie"))
-       :body (if (pos? length) (read-body! in length) "")})))
+       :body (if (pos? length) (read-body! in length before-read!) "")})))
 
 ;; ─── responses ─────────────────────────────────────────────────────────────
 
@@ -155,16 +158,25 @@
 
 ;; ─── server ────────────────────────────────────────────────────────────────
 
+(defn- deadline-guard
+  "A before-read! fn bounding the whole request, not just each read: it gives
+  SOCKET's next read only the time left and throws a 408 when none is."
+  [socket]
+  (let [deadline (+ (concurrent/monotonic-ms) (:request-timeout-ms limits))]
+    (fn []
+      (let [left (- deadline (concurrent/monotonic-ms))]
+        (when-not (pos? left) (throw (ex-info "timeout" {:status 408})))
+        (.setSoTimeout socket (int (max 1 left)))))))
+
 (defn- serve-connection!
   "HANDLER answers a response map, or {:sse f} where (f send!) streams until it
   returns or send! throws."
   [socket handler]
   (with-open [socket socket]
-    (.setSoTimeout socket (int (:read-timeout-ms limits)))
     (let [in (java.io.BufferedInputStream. (.getInputStream socket))
           out (java.io.BufferedOutputStream. (.getOutputStream socket))]
       (try
-        (when-let [request (read-request in)]
+        (when-let [request (read-request in (deadline-guard socket))]
           (let [response (try (handler request)
                               (catch Exception e
                                 (or (some-> (ex-data e) :status (#(hash-map :status % :body (ex-message e))))
