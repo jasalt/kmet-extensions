@@ -23,6 +23,7 @@
             [clojure.string :as str]
             [kmet.extension :as ext]
             [kmet.host.concurrent :as concurrent]
+            [kmet.host.process :as host-process]
             [schedule.action :as action]
             [schedule.ledger :as ledger]
             [schedule.lock :as lock]
@@ -60,30 +61,51 @@
         (some #(when (fs/exists? %) %) win-git-bash-paths))
       "bash"))
 
+(defn- shell-argv
+  "argv running COMMAND in the shell. Outside Windows the process first writes
+  its own pid to PID-FILE (the extension sandbox exposes no Process pid) and
+  then becomes the shell, leading its own process group where setsid exists."
+  [command pid-file]
+  (let [argv [(resolve-shell) "-lc" command]]
+    (if (fs/windows?)
+      argv
+      (-> ["sh" "-c" "echo $$ > \"$1\"; shift; exec \"$@\"" "sh" pid-file]
+          (into (when-let [setsid @host-process/setsid-path] [setsid]))
+          (into argv)))))
+
+(defn- kill-tree!
+  "Kill process P and its children, by the pid in PID-FILE when there is one."
+  [p pid-file]
+  (if-let [pid (try (Long/parseLong (str/trim (slurp pid-file))) (catch Exception _ nil))]
+    (host-process/kill-process-tree! pid)
+    (try (proc/destroy-tree p) (catch Exception _ nil))))
+
 (defn default-shell-exec
   "The real shell executor (pi deliverShell's pi.exec): runs
   `<shell> -lc <command>` in CWD with a TIMEOUT-MS deadline. Uses
-  babashka.process directly — a deref deadline plus destroy is the only way
-  to distinguish a killed/timeout run from a plain exit code, which the
-  wake-on decision and the persisted :last-shell need. Returns
-  {:exit n :out str :err str :killed bool}."
+  babashka.process directly — a deadline plus a kill is the only way to
+  distinguish a killed/timeout run from a plain exit code, which the wake-on
+  decision and the persisted :last-shell need. The kill reaches the command's
+  background children too. Returns {:exit n :out str :err str :killed bool}."
   [command {:keys [cwd timeout-ms]}]
-  (let [p (proc/process [(resolve-shell) "-lc" command]
-                        (cond-> {:out :string :err :string}
-                          cwd (assoc :dir cwd)))
-        r (try (deref p (or timeout-ms action/default-shell-timeout-ms) ::timeout)
-               (catch Exception _ {:exception true}))]
-    (cond
-      (= ::timeout r)
-      (do (try (proc/destroy p) (catch Exception _))
-          (let [final (try (deref p 2000 nil) (catch Exception _ nil))]
-            {:exit (or (:exit final) -1)
-             :out (str (or (:out final) ""))
-             :err (str (or (:err final) ""))
-             :killed true}))
-
-      (map? r) {:exit (:exit r) :out (str (or (:out r) "")) :err (str (or (:err r) "")) :killed false}
-      :else {:exit -1 :out "" :err "shell execution failed" :killed false})))
+  (let [pid-file (str (fs/create-temp-file {:prefix "kmet-schedule-" :suffix ".pid"}))]
+    (try
+      (let [p (proc/process (shell-argv command pid-file)
+                            (cond-> {:out :string :err :string}
+                              cwd (assoc :dir cwd)))
+            ;; a timed deref of P bounds only the shell's exit, not the wait
+            ;; for children still holding its output pipes
+            done (promise)
+            _ (concurrent/spawn #(deliver done (try @p (catch Exception _ nil))))
+            result (fn [r killed?]
+                     {:exit (or (:exit r) -1) :out (str (:out r)) :err (str (:err r)) :killed killed?})
+            r (deref done (or timeout-ms action/default-shell-timeout-ms) ::timeout)]
+        (cond
+          (= ::timeout r) (do (kill-tree! p pid-file)
+                              (result (deref done 2000 nil) true))
+          (map? r) (result r false)
+          :else {:exit -1 :out "" :err "shell execution failed" :killed false}))
+      (finally (fs/delete-if-exists pid-file)))))
 
 (defn make-runner
   "A fresh runner state map for API + store PATHS. OPTS (tests):

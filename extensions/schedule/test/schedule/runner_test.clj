@@ -275,3 +275,16 @@
         job ((:create-global h) {})]
     ((:fire-due h))
     (is (= 1 (count @(:sent h))) "the probe send eventually lands")))
+
+(deftest shell-timeout-kills-background-children
+  (doseq [command ["echo $$; sleep 20 & wait"
+                   ;; the shell exits at once; its child keeps the pipes open
+                   "echo $$; sleep 20 &"]]
+    (let [started (System/nanoTime)
+          {:keys [out killed]} (runner/default-shell-exec command {:timeout-ms 1500})
+          elapsed-ms (quot (- (System/nanoTime) started) 1000000)]
+      (is (true? killed))
+      (is (re-find #"\d+" out) "output before the timeout is kept")
+      (is (< elapsed-ms 5000) command)))
+  (is (= {:exit 3 :out "hi\n" :killed false}
+         (dissoc (runner/default-shell-exec "echo hi; exit 3" {:timeout-ms 10000}) :err))))

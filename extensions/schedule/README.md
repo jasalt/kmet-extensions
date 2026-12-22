@@ -2,8 +2,8 @@
 
 External kmet extension port of [pi-schedule](https://github.com/pungggi/pi-schedule)
 v0.4.0 (MIT; original copyright notice retained in `LICENSE`). SCI host loading
-and unload are verified. Native Jolt execution, subprocess races, and shell
-process-tree termination still need verification before production use.
+and unload are verified. Native Jolt execution and subprocess races still need
+verification before production use.
 
 The `schedule` tool manages interval, daily-local-time, and one-shot jobs.
 Kinds are `prompt`, `shell`, `notify`, and `message`; actions are `create`,
@@ -27,6 +27,9 @@ See `src/skills/schedule/SKILL.md` for the tool workflow.
   into a live one. Prompts consumed together get the strictest of their tiers.
   An unrelated turn settling cannot discard a queued task's restriction;
   aborting the queue discards both.
+- A shell timeout kills the command's whole process group. Without `setsid`
+  (macOS) it kills the descendants found in the process table, which can miss
+  children whose parent already exited.
 - Persisted shell output is redacted. Transient agent context is not;
   do not assume redaction removes secrets from the session transcript.
 - Persistence uses same-directory atomic replacement for stores and trust.
