@@ -234,6 +234,7 @@
            ["a.clj" "(def tags #{:a :b})" "; idiomatic AI?"]
            ["a.clj" "(quote-it 'x)" "; fix AI!"]
            ["a.clj" "[\\\" \\; \"a ; b\"]" "; fix AI!"]
+           ["a.phel" "(map |(inc $) '(1 2))" "; why AI?"]
            ["src/a.py" "x = a // b" "# why AI?"]
            ["a.sh" "echo $# ${x#y}" "# why AI?"]
            ["a.js" "i--;" "// why AI?"]

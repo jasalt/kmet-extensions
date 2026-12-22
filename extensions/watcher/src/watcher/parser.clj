@@ -10,7 +10,7 @@
   "Line-comment prefixes by lower-case file extension or whole file name."
   (into {}
         (for [[prefixes names]
-              {[";"] "clj cljs cljc cljd cljr clje edn bb jank lpy el lisp lsp cl scm ss sld rkt fnl hy asm"
+              {[";"] "clj cljs cljc cljd cljr clje edn bb jank lpy phel el lisp lsp cl scm ss sld rkt fnl hy asm"
                ["#"] "py pyi pyx rb rake gemspec sh bash zsh fish ksh yaml yml toml pl pm r jl ex exs nix cmake mk tcl awk nim cr graphql gql properties env conf janet gd dockerfile containerfile makefile gnumakefile rakefile gemfile justfile .bashrc .zshrc .profile .gitignore .dockerignore .editorconfig"
                ["//"] "c h cc cpp cxx hh hpp hxx m mm java js jsx mjs cjs ts tsx mts cts go rs swift kt kts scala sc cs fs fsx dart zig groovy gradle proto scss sass less jsonc json5 sol glsl wgsl vue svelte astro"
                ["--"] "sql lua hs elm purs adb ads vhd vhdl"
