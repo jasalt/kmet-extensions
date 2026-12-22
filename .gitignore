@@ -4,3 +4,5 @@
 /result
 /result-*
 .kmet/
+/extensions/codex-usage/.clj-kondo/
+/extensions/codex-usage/.lsp/
