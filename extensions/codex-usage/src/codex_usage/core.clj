@@ -104,7 +104,7 @@
 
 (defn- request-json [connection url & [body]]
   (let [response (http/request
-                  (cond-> {:url url :method (if body :post :get) :timeout-ms 15000
+                  (cond-> {:url url :method (if body :post :get) :timeout 15000
                            :throw? false :headers (:headers connection)}
                     body (assoc :body (json/generate-string body)
                                 :headers (assoc (:headers connection) "Content-Type" "application/json"))))]

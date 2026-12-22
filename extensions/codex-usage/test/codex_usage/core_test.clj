@@ -57,7 +57,7 @@
       (is (= (:account payload) (:account (usage/fetch-status api ctx)))))
     (is (= "https://adapter.test/v1/codex/usage" (:url (first @requests))))
     (is (= {"Authorization" "Bearer secret" "X-Test" "yes"} (:headers (first @requests))))
-    (is (= 15000 (:timeout-ms (first @requests))))
+    (is (= 15000 (:timeout (first @requests))))
     (with-redefs [http/request (fn [_] {:status 403 :body "denied"})]
       (is (thrown-with-msg? clojure.lang.ExceptionInfo #"HTTP 403.*denied" (usage/fetch-status api ctx))))
     (is (thrown? clojure.lang.ExceptionInfo (usage/resolve-connection api {})))
