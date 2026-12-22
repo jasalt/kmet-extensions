@@ -6,28 +6,62 @@
 
 (defn lines [s] (str/split s eol -1))
 
-(defn line-comment [^String line]
-  (loop [i 0 quote nil escaped? false]
-    (when (< i (.length line))
-      (let [c (.charAt line i)]
-        (cond
-          quote (recur (inc i) (if (and (= c quote) (not escaped?)) nil quote)
-                       (and (= c \\) (not escaped?)))
-          (#{\' \" \`} c) (recur (inc i) c false)
-          :else
-          (if-let [prefix (cond
-                           (= c \#) "#"
-                           (.startsWith line "//" i) "//"
-                           (.startsWith line "--" i) "--"
-                           (and (= c \;) (or (zero? i) (str/blank? (subs line 0 i))
-                                                             (re-matches #"\s" (str (nth line (dec i))))))
-                           (re-find #"^;+" (subs line i)))]
-            {:start i :prefix prefix :kind (if (str/starts-with? prefix ";") ";" prefix)
-             :text (str/trim (subs line (+ i (count prefix))))}
-            (recur (inc i) nil false)))))))
+(def ^:private styles
+  "Line-comment prefixes by lower-case file extension or whole file name."
+  (into {}
+        (for [[prefixes names]
+              {[";"] "clj cljs cljc cljd cljr clje edn bb jank lpy el lisp lsp cl scm ss sld rkt fnl hy asm"
+               ["#"] "py pyi pyx rb rake gemspec sh bash zsh fish ksh yaml yml toml pl pm r jl ex exs nix cmake mk tcl awk nim cr graphql gql properties env conf janet gd dockerfile containerfile makefile gnumakefile rakefile gemfile justfile .bashrc .zshrc .profile .gitignore .dockerignore .editorconfig"
+               ["//"] "c h cc cpp cxx hh hpp hxx m mm java js jsx mjs cjs ts tsx mts cts go rs swift kt kts scala sc cs fs fsx dart zig groovy gradle proto scss sass less jsonc json5 sol glsl wgsl vue svelte astro"
+               ["--"] "sql lua hs elm purs adb ads vhd vhdl"
+               ["#" "//"] "php tf tfvars hcl"
+               [";" "#"] "ini cfg"}
+              n (str/split names #" ")]
+          [n prefixes])))
+
+(defn- comment-style
+  "How line comments look in the file at PATH. Unknown types accept every
+  prefix, but only on lines holding nothing else: guessing inside a line would
+  let cleanup cut code."
+  [path]
+  (let [file (str/lower-case (last (str/split (str path) #"[/\\]")))
+        prefixes (or (styles file) (styles (last (str/split file #"\."))))]
+    {:prefixes (or prefixes ["#" "//" "--" ";"])
+     :whole-line? (nil? prefixes)
+     ;; ' quotes a form in Lisps and ` a template
+     :quotes (if (= [";"] prefixes) #{\"} #{\' \" \`})}))
+
+(defn- prefix-at
+  "The comment prefix starting at index I of LINE under STYLE, or nil. `#` and
+  `;` count only at the start or after whitespace, so `$#` stays code."
+  [^String line i {:keys [prefixes whole-line?]}]
+  (let [spaced? (or (zero? i) (re-matches #"\s" (str (nth line (dec i)))))]
+    (when-let [prefix (first (filter #(.startsWith line % i) prefixes))]
+      (when (and (or spaced? (#{"//" "--"} prefix))
+                 (or (not whole-line?)
+                     (and (str/blank? (subs line 0 i))
+                          (re-find #"^(?:;+|#|//|--)(?:\s|$)" (subs line i)))))
+        (if (= ";" prefix) (re-find #"^;+" (subs line i)) prefix)))))
+
+(defn line-comment
+  "The line comment on LINE of the file at PATH, or nil."
+  [^String line path]
+  (let [{:keys [quotes] :as style} (comment-style path)]
+    (loop [i 0 quote nil]
+      (when (< i (.length line))
+        (let [c (.charAt line i)]
+          (cond
+            (= c \\) (recur (+ i 2) quote)
+            quote (recur (inc i) (when (not= c quote) quote))
+            (quotes c) (recur (inc i) c)
+            :else
+            (if-let [prefix (prefix-at line i style)]
+              {:start i :prefix prefix :kind (if (str/starts-with? prefix ";") ";" prefix)
+               :text (str/trim (subs line (+ i (count prefix))))}
+              (recur (inc i) nil))))))))
 
 (defn parse [source path marker]
-  (let [comments (mapv line-comment (lines source))
+  (let [comments (mapv #(line-comment % path) (lines source))
         token (str (java.util.regex.Pattern/quote marker) "[!?.]")
         pattern (re-pattern (str "(?i)(?:^(" token ")(?=$|[^A-Za-z0-9_])|\\s(" token ")$)"))]
     (vec
@@ -54,7 +88,7 @@
               (keep-indexed
                (fn [i line]
                  (if (contains? line-nos (inc i))
-                   (let [before (subs line 0 (:start (line-comment line)))]
+                   (let [before (subs line 0 (:start (line-comment line path)))]
                      (when-not (str/blank? before) (str/trimr before)))
                    line))
                (lines source)))))

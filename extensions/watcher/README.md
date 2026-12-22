@@ -39,8 +39,11 @@ value = value.strip()  # handle None AI!
 
 `AI!` requests focused edits; `AI?` requests an answer (no edits unless requested).
 `AI.` provides context but never triggers a turn alone. Case-insensitive markers
-must start the comment or end it after whitespace. Supports `#`, `//`, `--`, and
-`;`/`;;;` comments, including inline comments. Quoted strings on the same line
+must start the comment or end it after whitespace. The file
+extension or name selects the comment prefix: `;` for Lisps, `#`, `//` or `--`
+for other known languages; `#` and `;` must follow whitespace or start the line.
+In unknown file types only comments on a line of their own, with a space after
+the prefix, are recognised. Quoted strings on the same line
 are skipped. This is a heuristic, not a language-aware parser: multiline strings,
 regex literals and language-specific comment rules can produce false positives.
 

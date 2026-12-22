@@ -14,16 +14,16 @@
   (doseq [text ["// OpenAI!" "// -ai!" "// some-ai?" "// bare AI" "// middle AI! ignored"
                 "x = \"// AI!\"" "x = '# AI?'" "x = `// AI!`" "x; AI!"]]
     (is (empty? (parser/parse text "x" "AI")) text))
-  (is (= 1 (count (parser/parse "(foo) ; AI! fix" "x" "AI"))))
+  (is (= 1 (count (parser/parse "(foo) ; AI! fix" "x.clj" "AI"))))
   (is (= 1 (count (parser/parse "// A+! fix" "x" "A+"))))
   (is (= (:id (first (parser/parse "// AI! fix" "x" "AI")))
          (:id (first (parser/parse "\n// ai! FIX" "x" "AI"))))))
 
 (deftest cleanup
   (let [s "// unrelated\r\nx(); // AI! fix\r\n// AI. context\r\n"
-        ids (set (map :id (parser/parse s "x" "AI")))]
-    (is (= "// unrelated\r\nx();\r\n" (parser/cleanup s "x" "AI" ids)))
-    (is (= "// AI! changed\n" (parser/cleanup "// AI! changed\n" "x" "AI" ids)))))
+        ids (set (map :id (parser/parse s "x.js" "AI")))]
+    (is (= "// unrelated\r\nx();\r\n" (parser/cleanup s "x.js" "AI" ids)))
+    (is (= "// AI! changed\n" (parser/cleanup "// AI! changed\n" "x.js" "AI" ids)))))
 
 (deftest filesystem-and-runtime
   (let [dir (str (fs/create-temp-dir)) outside (str (fs/create-temp-dir))
@@ -227,3 +227,24 @@
 (defn -main [& _]
   (let [result (run-tests 'watcher.core-test)]
     (when (pos? (+ (:fail result) (:error result))) (System/exit 1))))
+
+(deftest comment-syntax-follows-the-file-type
+  (doseq [[path code comment]
+          [["a.clj" "(map #(inc %) xs)" "; why AI?"]
+           ["a.clj" "(def tags #{:a :b})" "; idiomatic AI?"]
+           ["a.clj" "(quote-it 'x)" "; fix AI!"]
+           ["a.clj" "[\\\" \\; \"a ; b\"]" "; fix AI!"]
+           ["src/a.py" "x = a // b" "# why AI?"]
+           ["a.sh" "echo $# ${x#y}" "# why AI?"]
+           ["a.js" "i--;" "// why AI?"]
+           ["a.ts" "class A { #x = 1 }" "// why AI?"]
+           ["a.lua" "n = #t // 2" "-- why AI?"]
+           ["Dockerfile" "RUN a --b" "# why AI?"]]
+          :let [line (str code " " comment)
+                ids (set (map :id (parser/parse line path "AI")))]]
+    (is (= 1 (count ids)) line)
+    (is (= code (parser/cleanup line path "AI" ids)) line))
+  (is (empty? (parser/parse "x = a // b AI?" "a.py" "AI")))
+  (is (= 1 (count (parser/parse "  # fix AI!" "a.unknown" "AI"))))
+  (is (empty? (parser/parse "code # fix AI!\n--i; // why AI?" "a.unknown" "AI"))
+      "unknown types never have code cut"))
