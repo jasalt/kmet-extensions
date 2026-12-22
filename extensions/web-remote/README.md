@@ -138,7 +138,8 @@ set the thinking level, compact, rename the session and start a new session
 
 - Binds `127.0.0.1` unless given another address. A random 32-char token is
   minted per start; `GET /?token=…` sets an `HttpOnly; SameSite=Strict`
-  cookie, and every other request needs it.
+  cookie named after the port (so servers side by side do not log each other
+  out), and every other request needs it.
 - The `Host` header must name the server by an allowed `HOST:PORT` (DNS
   rebinding): the bound address and the name given to `start`, `localhost`
   for a loopback bind, and for a wildcard bind loopback plus the detected host

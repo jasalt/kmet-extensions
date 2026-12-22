@@ -15,7 +15,11 @@
             [web-remote.panels :as panels]
             [web-remote.view :as view]))
 
-(def cookie-name "kmet_web_remote")
+(defn cookie-name
+  "The session cookie of the server on PORT. Browsers share cookies between
+  the ports of a host, so servers side by side need distinct names."
+  [port]
+  (str "kmet_web_remote_" port))
 (def tick-ms 50)
 (def ping-ms 15000)
 (def thinking-levels [:off :minimal :low :medium :high :xhigh :max])
@@ -500,7 +504,8 @@
   exchange; POSTs also need a same-origin Origin header. The Host check
   defeats DNS rebinding."
   [api state {:keys [method path query headers cookies body]}]
-  (let [{:keys [token]} @state
+  (let [{:keys [token server]} @state
+        cookie (cookie-name (:port server))
         host (get headers "host")]
     (cond
       (not (allowed-host? state host)) (forbidden)
@@ -508,10 +513,10 @@
       (and (= "GET" method) (= "/" path) (contains? query "token"))
       (if (http/constant-time= token (get query "token"))
         {:status 303 :headers {"Location" "/"
-                               "Set-Cookie" (str cookie-name "=" token "; Path=/; HttpOnly; SameSite=Strict")}}
+                               "Set-Cookie" (str cookie "=" token "; Path=/; HttpOnly; SameSite=Strict")}}
         (forbidden))
 
-      (not (http/constant-time= token (get cookies cookie-name))) (forbidden)
+      (not (http/constant-time= token (get cookies cookie))) (forbidden)
 
       (= "GET" method)
       (case path

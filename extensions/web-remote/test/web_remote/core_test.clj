@@ -225,13 +225,15 @@
   (let [{:keys [api calls st ctx branch leaf running? aborted]} (fixture)
         port (do (core/start! api st ctx {:host "127.0.0.1" :port 0}) (get-in @st [:server :port]))
         token (:token @st)
-        cookie (str core/cookie-name "=" token)
+        cookie (str (core/cookie-name port) "=" token)
         origin (str "http://127.0.0.1:" port)
         post (fn [path body] (request port {:method "POST" :path path :cookie cookie :origin origin :body body}))]
     (try
       (testing "auth"
         (is (= 403 (status-of (request port {:path "/"}))))
         (is (= 403 (status-of (request port {:path "/?token=wrong"}))))
+        (is (= 200 (status-of (request port {:path "/" :cookie (str (core/cookie-name (inc port)) "=other; " cookie)})))
+            "a server on another port keeps its own cookie")
         (is (= 403 (status-of (request port {:path "/" :cookie cookie :host "evil.example"}))) "DNS rebinding")
         (let [r (request port {:path (str "/?token=" token)})]
           (is (= 303 (status-of r)))
