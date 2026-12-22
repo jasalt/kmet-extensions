@@ -60,7 +60,7 @@ nix run github:jasalt/kmet-extensions
 If flakes are not enabled in your Nix configuration, add
 `--extra-experimental-features 'nix-command flakes'` to the `nix` command.
 
-The launcher uses **Babashka**, not Jolt, and enables all nine source
+The launcher uses **Babashka**, not Jolt, and enables all ten source
 extensions for this process, including the work-in-progress `schedule` port.
 It preserves your current directory and existing kmet settings, authentication,
 and sessions (`~/.kmet/agent`, or `KMET_CODING_AGENT_DIR`). It does not install
@@ -129,7 +129,7 @@ cp result/bin/kmet-extensions /path/to/destination/kmet-extensions
 
 On Linux x86-64, `nix build .#standalone` produces
 one approximately 76 MiB executable: static Babashka 1.13.231 with kmet,
-its Clojure dependencies, and all nine extensions appended as a JAR. Copy
+its Clojure dependencies, and all ten extensions appended as a JAR. Copy
 the executable itself, not the `result` symlink. The destination needs no
 Nix, Java, Babashka installation, or companion source files. Portable binaries
 are currently supported only for Linux x86-64.
@@ -170,7 +170,7 @@ middleware: blocked calls never invoke `next`; allowed calls invoke it once.
 Session migration computes SHA-256 directly rather than importing a private
 host authentication helper.
 
-All nine source extensions use the current plugin contract: `extension.edn`
+All ten source extensions use the current plugin contract: `extension.edn`
 names `:plugin <namespace>/plugin`, whose `:apply` registers capabilities.
 The `init` functions remain internal registration helpers; the host does not
 call them directly. UI imports use the split reakt/hikap namespaces.

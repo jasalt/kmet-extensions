@@ -210,7 +210,7 @@
       apps = forAllSystems (system: {
         default = {
           type = "app";
-          meta.description = "Run pinned kmet on Babashka with all seven extensions";
+          meta.description = "Run pinned kmet on Babashka with all ten extensions";
           program = "${self.packages.${system}.launcher}/bin/kmet-extensions";
         };
       });
