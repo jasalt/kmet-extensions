@@ -17,11 +17,12 @@
   turn without a wasted follow-up model call (kmet's loop already honors
   the hint; a mixed batch with allowed reads still reports its findings).
 
-  Deliveries reserve their exact prompt before submission. The host's
-  before-agent-start hook activates the matching tier only when that prompt
-  actually starts; settling clears only the active tier, not queued ones.
-  Matching registered prompts, rather than trusting textual tier headers,
-  prevents ordinary user prompts from selecting privileges."
+  Deliveries reserve their exact prompt before submission. The tier becomes
+  active when the host consumes that message (:message-start), which covers
+  prompts that start a run and follow-ups drained into a live one alike;
+  before-agent-start runs once per run and never sees the latter. Matching
+  registered prompts, rather than trusting textual tier headers, prevents
+  ordinary user prompts from selecting privileges."
   (:require [schedule.util :as util]
             [clojure.string :as str]
             [kmet.extension :as ext]
@@ -53,11 +54,18 @@
   "Defensive ceiling for the tier stack (pi PrivilegeGuard.MAX_DEPTH)."
   16)
 
+(def ^:private initial
+  "{:stack [tier ...] :pending [reservation ...]} plus the live run's progress:
+  :queue is the host's last queue snapshot, :batch? is true while messages for
+  the next request are being consumed, :calls counts the latest response's tool
+  calls (nil until it arrives) and :blocked how many of them were refused."
+  {:stack [] :pending [] :queue #{} :batch? false :calls 0 :blocked 0})
+
 (defn make-privilege
-  "A fresh privilege state atom {:stack [tier ...]} — created per extension
-  load; unregistered hooks die with the load."
+  "A fresh privilege state atom — created per extension load; unregistered
+  hooks die with the load."
   []
-  (atom {:stack [] :pending []}))
+  (atom initial))
 
 (defn legacy-mode?
   "True when KMET_SCHEDULE_PRIVILEGE_MODE=legacy (read_only relaxes to the
@@ -76,58 +84,95 @@
   [reason]
   {:block true :reason reason :terminate true})
 
+(defn- strictest
+  "The most restrictive of TIERS, ignoring nils (nil when none is set)."
+  [& tiers]
+  (first (sort-by {:read-only 0 :suggest 1 :mutate 2} (remove nil? tiers))))
+
+(defn- message-text [{:keys [content]}]
+  (if (string? content) content (str/join (keep :text content))))
+
+(defn- consume
+  "State after the host consumed user message TEXT. A scheduled prompt brings
+  its reserved tier. Messages consumed together share one request, so the
+  strictest tier wins. An ordinary message ends a finished scheduled task, but
+  one steered into a task still in progress keeps its tier."
+  [{:keys [stack pending batch? calls blocked] :as s} text]
+  (let [entry (first (filter #(= text (:prompt %)) pending))
+        finished? (and calls (>= blocked calls))
+        carried (when (or batch? (not (or entry finished?))) (peek stack))
+        tier (strictest carried (:tier entry))]
+    (assoc s
+           :stack (if tier [tier] [])
+           :batch? true
+           :pending (filterv #(not= (:token entry) (:token %)) pending))))
+
+(defn- note-queue
+  "Record the host's queue snapshot and which reservations it holds."
+  [s {:keys [steering follow-up]}]
+  (let [queue (set (concat steering follow-up))]
+    (-> s
+        (assoc :queue queue)
+        (update :pending (partial mapv #(cond-> % (queue (:prompt %)) (assoc :queued? true)))))))
+
+(defn- settle
+  "State after a run settled: no active tier, and no reservation for a message
+  the host dropped from its queue unconsumed (abort). Reservations still queued,
+  or not yet handed to the host, stay."
+  [{:keys [pending queue]}]
+  (assoc initial
+         :queue queue
+         :pending (filterv #(or (not (:queued? %)) (queue (:prompt %))) pending)))
+
+(defn- refusal
+  "The block result for a tool call under TIER, or nil when it is allowed."
+  [tier {:keys [tool-name args]}]
+  (when (and tier (not= :mutate tier))
+    (let [tool (str/lower-case (str tool-name))
+          action (or (get args "action") (get args :action))]
+      (cond
+        (schedule-mutation? tool-name args)
+        (block (str "[schedule] blocked schedule " action
+                    ": active scheduled job is tier=" (name tier)
+                    " (schedule mutations need tier=mutate; list/history are allowed)"))
+
+        (and (= :read-only tier) (contains? mutate-tools tool))
+        (block (str "[schedule] blocked " tool-name ": active scheduled job is tier=read_only"))
+
+        ;; a schedule call that got here is list/history
+        (and (= :read-only tier)
+             (not (legacy-mode?))
+             (not= "schedule" tool)
+             (not (contains? read-only-allow-tools tool)))
+        (block (str "[schedule] blocked " tool-name ": active scheduled job is tier=read_only, and "
+                    tool-name " is not on the read-only allowlist (unknown tools fail closed). "
+                    "Set KMET_SCHEDULE_PRIVILEGE_MODE=legacy to relax to the core-tool blocklist."))
+
+        (and (= :suggest tier) (contains? exec-surfaces tool))
+        (block (str "[schedule] blocked " tool-name ": active scheduled job is tier=suggest (no shell/exec)"))))))
+
 (defn attach
-  "Register the tool-call hook and the settle popper on API for the runner's
-  privilege STATE (pi PrivilegeGuard.attach)."
+  "Register the tool-call hook and the run-tracking listeners on API for the
+  runner's privilege STATE (pi PrivilegeGuard.attach)."
   [api state]
-  (ext/on-before-agent-start api
-                             (fn [{:keys [prompt]}]
-                               (swap! state
-                                      (fn [s]
-                                        (let [idx (first (keep-indexed (fn [i entry]
-                                                                         (when (= prompt (:prompt entry)) i))
-                                                                       (:pending s)))
-                                              entry (when (some? idx) (nth (:pending s) idx))]
-                                          (assoc s :stack (if entry [(:tier entry)] [])
-                                                 :pending (if entry
-                                                            (into (subvec (:pending s) 0 idx)
-                                                                  (subvec (:pending s) (inc idx)))
-                                                            (:pending s))))))
-                               nil))
+  (ext/on-event api :message-start
+                (fn [{:keys [message]} _ctx]
+                  (when (= :user (:role message))
+                    (swap! state consume (message-text message)))))
+  (ext/on-event api :turn-start
+                (fn [_event _ctx]
+                  (swap! state assoc :batch? false :calls nil :blocked 0)))
+  (ext/on-event api :message-end
+                (fn [{:keys [message]} _ctx]
+                  (when (= :assistant (:role message))
+                    (swap! state assoc :calls (count (:tool-calls message)) :blocked 0))))
+  (ext/on-event api :queue-update (fn [event _ctx] (swap! state note-queue event)))
+  (ext/on-event api :agent-settled (fn [_event _ctx] (swap! state settle)))
   (ext/on-tool api
                (fn [op next]
-                 (or ((fn [{:keys [tool-name args]}]
-                      (let [tier (peek (:stack @state))]
-                        (when (and tier (not= :mutate tier))
-                          (let [tool (str/lower-case (str tool-name))
-                                schedule-read? (and (= "schedule" tool)
-                                                    (contains? #{:list :history}
-                                                               (policy/as-keyword (or (:action args) (get args "action")))))]
-                            (cond
-                              (schedule-mutation? tool-name args)
-                              (block (str "[schedule] blocked schedule " (or (get args "action") (get args :action))
-                                          ": active scheduled job is tier=" (name tier)
-                                          " (schedule mutations need tier=mutate; list/history are allowed)"))
-
-                              (and (= :read-only tier) (contains? mutate-tools tool))
-                              (block (str "[schedule] blocked " tool-name ": active scheduled job is tier=read_only"))
-
-                              (and (= :read-only tier)
-                                   (not (legacy-mode?))
-                                   (not schedule-read?)
-                                   (not (contains? read-only-allow-tools tool)))
-                              (block (str "[schedule] blocked " tool-name ": active scheduled job is tier=read_only, and "
-                                          tool-name " is not on the read-only allowlist (unknown tools fail closed). "
-                                          "Set KMET_SCHEDULE_PRIVILEGE_MODE=legacy to relax to the core-tool blocklist."))
-
-                              (and (= :suggest tier) (contains? exec-surfaces tool))
-                              (block (str "[schedule] blocked " tool-name ": active scheduled job is tier=suggest (no shell/exec)"))
-
-                              :else nil))))) op)
-                     (next op))))
-  (ext/on-event api :agent-settled
-                (fn [_event _ctx]
-                  (swap! state assoc :stack [])))
+                 (if-let [refused (refusal (peek (:stack @state)) op)]
+                   (do (swap! state update :blocked inc) refused)
+                   (next op))))
   nil)
 
 (defn- policy-tier
@@ -162,7 +207,7 @@
 (defn clear!
   "Clear the tier stack (session shutdown / unload / tests)."
   [state]
-  (reset! state {:stack [] :pending []})
+  (reset! state initial)
   nil)
 
 (defn depth
@@ -173,6 +218,6 @@
 (defn scheduled-turn-active?
   "True while a scheduled delivery is the active agent turn — gates implicit
   project trust on create (a fired turn must not be able to unlock its own
-  project's gate)."
+  project's gate). A reservation still waiting for its turn does not count."
   [state]
-  (or (pos? (depth state)) (boolean (seq (:pending @state)))))
+  (pos? (depth state)))

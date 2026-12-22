@@ -119,6 +119,9 @@
     (is (= 1 (count @(:sent h))) "one isolated prompt delivered")
     (is (str/includes? (:text (last-sent h)) "[scheduled-task]"))
     (is (str/includes? (:text (last-sent h)) "PRIVILEGE: read_only"))
+    (is (false? (runner/scheduled-turn-active? (:runner h))) "not before the host consumes the prompt")
+    ((:emit h) :message-start {:type :message-start
+                               :message {:role :user :content [{:type :text :text (:text (last-sent h))}]}})
     (is (true? (runner/scheduled-turn-active? (:runner h))) "tier entered for the turn")
     (let [after (stored h (:id job))]
       (is (= :ok (:last-status after)))

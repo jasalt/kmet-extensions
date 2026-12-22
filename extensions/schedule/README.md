@@ -22,9 +22,11 @@ See `src/skills/schedule/SKILL.md` for the tool workflow.
 - Shell jobs force `mutate`. Prompt tiers are `read_only`, `suggest`, and
   `mutate`. Strict read-only allows only known read tools plus schedule
   list/history; arbitrary execution tools are blocked.
-- Privileges are reserved before submission and activated by the host's
-  before-agent-start hook for the exact registered prompt. An unrelated
-  turn settling cannot discard a queued task's restriction.
+- Privileges are reserved before submission and activated when the host consumes
+  the exact registered prompt, whether it starts a run or is a follow-up drained
+  into a live one. Prompts consumed together get the strictest of their tiers.
+  An unrelated turn settling cannot discard a queued task's restriction;
+  aborting the queue discards both.
 - Persisted shell output is redacted. Transient agent context is not;
   do not assume redaction removes secrets from the session transcript.
 - Persistence uses same-directory atomic replacement for stores and trust.

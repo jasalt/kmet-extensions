@@ -5,22 +5,30 @@
 
 (defn attach-to-fake
   "A privilege state attached to a fake api: returns the state plus the
-  captured on-tool-call hook and :agent-settled handler."
+  captured on-tool-call hook and fns replaying the host's run events:
+  emit!, start! (a prompt starting a run), follow-up! (a queued message drained
+  into the live run), reply! (a response with N tool calls) and settle!."
   []
   (let [tool-hooks (atom [])
         event-handlers (atom {})
-        starts (atom [])
-        api {:on-before-agent-start (fn [hook] (swap! starts conj hook) (fn [] nil))
-             :on-tool (fn [hook] (swap! tool-hooks conj hook) (fn [] nil))
+        api {:on-tool (fn [hook] (swap! tool-hooks conj hook) (fn [] nil))
              :on-event (fn [type handler]
                          (swap! event-handlers update type (fnil conj []) handler)
                          (fn [] nil))}
-        state (privilege/make-privilege)]
+        state (privilege/make-privilege)
+        emit! (fn [event] (doseq [h (get @event-handlers (:type event))] (h event {})))
+        user! (fn [text] (emit! {:type :message-start
+                                 :message {:role :user :content [{:type :text :text text}]}}))
+        turn! (fn [& texts] (run! user! texts) (emit! {:type :turn-start}))]
     (privilege/attach api state)
     {:state state
      :tool-hook (first @tool-hooks)
-     :start! (fn [prompt] (doseq [h @starts] (h {:prompt prompt})))
-     :settle! (fn [] (doseq [h (get @event-handlers :agent-settled)] (h {} {})))}))
+     :emit! emit!
+     :start! turn!
+     :follow-up! turn!
+     :reply! (fn [n] (emit! {:type :message-end
+                             :message {:role :assistant :tool-calls (vec (repeat n {}))}}))
+     :settle! (fn [] (emit! {:type :agent-settled}))}))
 
 (defn call-tool
   "Invoke the captured tool-call hook with a raw string-keyed payload."

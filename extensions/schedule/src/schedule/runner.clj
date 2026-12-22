@@ -12,7 +12,7 @@
   :message (session custom message, no agent turn). Mitigations: idempotency
   keys + re-check after lock, single-flight job locks, missed-window policy,
   fire caps per wave, the project trust gate for auto-fire, privilege tiers
-  pushed when a delivery starts a turn, and a bounded probe-send retry loop
+  activated when the host consumes a delivery, and a bounded probe-send retry loop
   around kmet's 'compaction in progress' rejection.
 
   Clock discipline (kmet AGENTS.md §Time): due/next-run math and persisted
