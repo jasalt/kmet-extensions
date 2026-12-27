@@ -69,13 +69,13 @@ avoid installing a second copy of these extensions under another path.
 Credentials are still required for providers and Pushover. `/reload` reads the
 same immutable Nix-store extension sources; restart `nix run` after source edits.
 
-`flake.lock` pins nixpkgs and upstream kmet **v0.6.1**
-(`7ed5582ecacaa3d350fa3bb1326b3375b01a16c4`), plus the eleven library
+`flake.lock` pins nixpkgs and upstream kmet **v0.6.4**
+(`d0b2a40f1eb15bc9a362e37f3339c4e0613d69ee`), plus the ten library
 repositories upstream split out of kmet (`loader`, `reakt`, `hikap`, `srce`,
-`tk`, `tui`, `host`, `net`, `mcp`, `ai`, `sklop`), each pinned to the
-`:git/sha` in kmet's `deps.edn`. Babashka is the upstream **1.13.231** release
-binary (kmet v0.6.1 needs ≥ 1.13.231; nixpkgs still ships 1.13.229). The
-launcher and standalone artifact both report `kmet v0.6.1`. Nix fetches Maven dependencies with
+`tui`, `host`, `net`, `mcp`, `ai`, `sklop`), each pinned to the
+`:git/sha` in kmet's `deps.edn`. Babashka is the upstream **1.13.232** release
+binary (kmet v0.6.4 needs ≥ 1.13.232; nixpkgs still ships 1.13.229). The
+launcher and standalone artifact both report `kmet v0.6.4`. Nix fetches Maven dependencies with
 a content hash and builds kmet's Babashka uberjar; Java is a build-time tool
 only. First launch downloads/builds dependencies; later launches reuse the
 Nix store, without Maven resolution at startup. Linux and macOS on x86-64 and
@@ -128,7 +128,7 @@ cp result/bin/kmet-extensions /path/to/destination/kmet-extensions
 ```
 
 On Linux x86-64, `nix build .#standalone` produces
-one approximately 76 MiB executable: static Babashka 1.13.231 with kmet,
+one approximately 76 MiB executable: static Babashka 1.13.232 with kmet,
 its Clojure dependencies, and all ten extensions appended as a JAR. Copy
 the executable itself, not the `result` symlink. The destination needs no
 Nix, Java, Babashka installation, or companion source files. Portable binaries

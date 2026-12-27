@@ -4,10 +4,10 @@
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
     kmet = {
-      url = "github:kmetia/kmet-agent/v0.6.1";
+      url = "github:kmetia/kmet-agent/v0.6.4";
       flake = false;
     };
-    # Libraries upstream kmet v0.6.1 split into their own repositories. Each
+    # Libraries upstream kmet split into their own repositories. Each
     # input is pinned to the :git/sha in kmet's deps.edn; keep them in lockstep
     # with the kmet tag above when updating.
     loader = {
@@ -15,71 +15,67 @@
       flake = false;
     };
     reakt = {
-      url = "github:kmetia/reakt/e1e93d384906b208b40106f6035e6186d6ba843c";
+      url = "github:kmetia/reakt/51be5d0636cfa209f1066b647ddf66c1a130a91e";
       flake = false;
     };
     hikap = {
-      url = "github:kmetia/hikap/f9db3d61ae0d0bc9dbaee1d47158e56daecfb2c6";
+      url = "github:kmetia/hikap/7f348fdbe63bcee1d0df721b4887d560d25f97cd";
       flake = false;
     };
     srce = {
-      url = "github:kmetia/srce/b3e78d4a70385d71237a517421345cc01ba09c27";
-      flake = false;
-    };
-    tk = {
-      url = "github:kmetia/tk/f70782c15b1a6a7d48ce82a852b53192fe7e00b3";
+      url = "github:kmetia/srce/09b069321aaabe1907cae4be3fdd30aa35126a6d";
       flake = false;
     };
     tui = {
-      url = "github:kmetia/tui/33ed722557adda6d5bdee48b097cb90110aa1e45";
+      url = "github:kmetia/tui/a269eeceff9940464f47f1b71a0e1ca2db59bf03";
       flake = false;
     };
     host = {
-      url = "github:kmetia/host/60fe289c5a8323ad82bebd0581d713b4e56f0dcb";
+      url = "github:kmetia/host/b6316ee7253e11d2f6132beb7d884d93491977f2";
       flake = false;
     };
     net = {
-      url = "github:kmetia/net/0add4ca3f8e245376167d0df3d18a086d3be062f";
+      url = "github:kmetia/net/79efd39715c5491eb1e01594c310e0f8d7f94309";
       flake = false;
     };
     mcp = {
-      url = "github:kmetia/mcp/69d171aae0d29815ec3315e3a0b7b348d974e586";
+      url = "github:kmetia/mcp/eed13b593303ed98392473a27b5295a7467d56c4";
       flake = false;
     };
     ai = {
-      url = "github:kmetia/ai/c81ca1cb15e943e54b6753570fb3bfaa307f4c37";
+      url = "github:kmetia/ai/aba5418c49d9d8b01ed930f3e8c62e391415c08c";
       flake = false;
     };
     sklop = {
-      url = "github:kmetia/sklop/83aa45fcdae75b2b6546878aaf2e2bbeb55a554c";
+      url = "github:kmetia/sklop/d65775f81d678cc55e11b0284439d1473e5dfb24";
       flake = false;
     };
   };
 
-  outputs = { self, nixpkgs, kmet, loader, reakt, hikap, srce, tk, tui, host, net, mcp, ai, sklop }:
+  outputs = { self, nixpkgs, kmet, loader, reakt, hikap, srce, tui, host, net, mcp, ai, sklop }:
     let
       # Sibling library checkouts, in the order bb.edn lists them.
-      libs = { inherit loader reakt hikap srce tk tui host net mcp ai sklop; };
+      libs = { inherit loader reakt hikap srce tui host net mcp ai sklop; };
       libNames = builtins.attrNames libs;
       systems = [ "x86_64-linux" "aarch64-linux" "x86_64-darwin" "aarch64-darwin" ];
       forAllSystems = nixpkgs.lib.genAttrs systems;
       perSystem = system:
         let
           pkgs = import nixpkgs { inherit system; };
-          # nixpkgs-unstable still ships Babashka 1.13.229; kmet v0.6.1 needs
-          # >= 1.13.231 (bb.edn :min-bb-version). Use the upstream release
+          # nixpkgs-unstable still ships Babashka 1.13.229; kmet v0.6.4 needs
+          # >= 1.13.232 (bb.edn :min-bb-version). Use the upstream release
           # binaries until nixpkgs catches up.
           bbAsset = {
-            x86_64-linux = { name = "linux-amd64-static"; hash = "sha256-mrQhHoVwBEzg2SUhOT7jihWlrKy/aU+czpiojFzcv6g="; };
-            aarch64-linux = { name = "linux-aarch64-static"; hash = "sha256-6K7IQ0UJxJvJtgj2dKhZy7R5umLpLnDXMBYGi/zjd6I="; };
-            x86_64-darwin = { name = "macos-amd64"; hash = "sha256-5Sfs0S+hPFsVjQmZP7sN6ImSJAPHaBjsvrAHgptkcO0="; };
-            aarch64-darwin = { name = "macos-aarch64"; hash = "sha256-/k0bss+KVjIJMoz8TrP5ksKM+WfG2rVg2HPAWo4eVJc="; };
+            x86_64-linux = { name = "linux-amd64-static"; hash = "sha256-N/rJ5G42xmdakRVPBHwZ1ZJAhcn5uZyT9gLbbDZx5XE="; };
+            aarch64-linux = { name = "linux-aarch64-static"; hash = "sha256-xkN8rbsV4GSL6CnmIPh4voOee+6/P5Da+0igHUilDfw="; };
+            x86_64-darwin = { name = "macos-amd64"; hash = "sha256-HiqC1afxS92pQhxdWnpVdzb5yuyRGBZW7sGiXPk7YJo="; };
+            aarch64-darwin = { name = "macos-aarch64"; hash = "sha256-Go9e0GVBDZIJ0JdhPltvM2hrTN9mWyJUIk2M/TmVqVk="; };
           }.${system};
           babashka = pkgs.stdenvNoCC.mkDerivation {
             pname = "babashka";
-            version = "1.13.231";
+            version = "1.13.232";
             src = pkgs.fetchurl {
-              url = "https://github.com/babashka/babashka/releases/download/v1.13.231/babashka-1.13.231-${bbAsset.name}.tar.gz";
+              url = "https://github.com/babashka/babashka/releases/download/v1.13.232/babashka-1.13.232-${bbAsset.name}.tar.gz";
               inherit (bbAsset) hash;
             };
             sourceRoot = ".";
@@ -115,12 +111,12 @@
             outputHash = "sha256-pmbPp2Izt8KpZBlHXymeDcDv8k4Pw/AGYR0FskjqqAM=";
           };
           staticBabashka = pkgs.fetchurl {
-            url = "https://github.com/babashka/babashka/releases/download/v1.13.231/babashka-1.13.231-linux-amd64-static.tar.gz";
-            hash = "sha256-mrQhHoVwBEzg2SUhOT7jihWlrKy/aU+czpiojFzcv6g=";
+            url = "https://github.com/babashka/babashka/releases/download/v1.13.232/babashka-1.13.232-linux-amd64-static.tar.gz";
+            hash = "sha256-N/rJ5G42xmdakRVPBHwZ1ZJAhcn5uZyT9gLbbDZx5XE=";
           };
           standalone = pkgs.stdenvNoCC.mkDerivation {
             pname = "kmet-extensions-standalone";
-            version = "0.6.1";
+            version = "0.6.4";
             nativeBuildInputs = [ babashka ];
             dontUnpack = true;
             dontFixup = true; # Never patch the static ELF or its appended ZIP.
@@ -137,7 +133,7 @@
           };
           host = pkgs.stdenvNoCC.mkDerivation {
             pname = "kmet-bb";
-            version = "0.6.1";
+            version = "0.6.4";
             src = kmet;
             nativeBuildInputs = [ babashka ];
             buildPhase = ''
@@ -147,7 +143,7 @@
               cp=$(find ${maven} -name '*.jar' -print | paste -sd:)
               libs="${pkgs.lib.concatMapStringsSep ":" (name: "${libs.${name}}/src") libNames}"
               roots=$(bb --config /dev/null -e '(require (quote clojure.edn) (quote clojure.string)) (println (clojure.string/join ":" (:paths (clojure.edn/read-string (slurp "bb.edn")))))')
-              bb --config /dev/null --classpath "$roots:$libs:$cp" -e '(require (quote kmet.tasks.build) (quote kmet.app.version)) (with-redefs [kmet.app.version/checkout-version (constantly "v0.6.1")] (kmet.tasks.build/uberjar*))'
+              bb --config /dev/null --classpath "$roots:$libs:$cp" -e '(require (quote kmet.tasks.build) (quote kmet.app.version)) (with-redefs [kmet.app.version/checkout-version (constantly "v0.6.4")] (kmet.tasks.build/uberjar*))'
             '';
             installPhase = ''
               mkdir -p "$out/share/kmet"
@@ -184,7 +180,7 @@
             export HOME="$PWD/home"
             export TMPDIR="$PWD/scratch"
             cp ${standalone}/bin/kmet-extensions ./kmet-extensions
-            env PATH=/nonexistent ./kmet-extensions --version | grep -Fx 'kmet v0.6.1'
+            env PATH=/nonexistent ./kmet-extensions --version | grep -Fx 'kmet v0.6.4'
             env PATH=/nonexistent ./kmet-extensions --help | grep -F 'Usage: kmet'
             test -z "$(ls -A scratch)"
             touch "$out"
@@ -192,7 +188,7 @@
           smoke = pkgs.runCommand "kmet-extensions-smoke" { } ''
             export HOME="$TMPDIR/home"
             mkdir -p "$HOME"
-            ${package}/bin/kmet-extensions --version | grep -Fx 'kmet v0.6.1'
+            ${package}/bin/kmet-extensions --version | grep -Fx 'kmet v0.6.4'
             ${package}/bin/kmet-extensions --help | grep -F 'Usage: kmet'
             touch "$out"
           '';
