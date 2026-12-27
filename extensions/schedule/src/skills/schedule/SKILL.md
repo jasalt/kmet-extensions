@@ -1,6 +1,6 @@
 ---
 name: schedule
-description: 'Schedule recurring agent tasks and actions — POLLS (CI / build / deploy / test / PR status), periodic checks, security reviews, version checks, reminders, scans. Owns the `schedule` tool (create / list_active / list / cancel / run_now / history) AND the design choices: kind (prompt/shell/notify/message), every-vs-dailyAt, tier (read_only/suggest/mutate), wakeOn for shell, missed-window policy, project-vs-global scope, and how to write a self-contained prompt that survives as an isolated run. Use when the user wants to POLL, WATCH, or CHECK something repeatedly — "poll the CI/build/deploy/tests", "check every N minutes", "check periodically", "watch for", "watch the", "keep an eye on", "monitor", "ping me when", "alert me if", "tell me if X", "see if it is done yet", "wait until" — or says "every day", "hourly", "daily at", "schedule", "recurring", "periodic", "remind me", "cron", or wants automated / repeating agent work.'
+description: 'Schedule recurring agent tasks and actions — POLLS (CI / build / deploy / test / PR status), periodic checks, security reviews, version checks, reminders, scans. Owns the `schedule` tool (create / list_active / list / cancel / run_now / history) AND the design choices: kind (prompt/shell/notify/message), every-vs-dailyAt, tier (read_only/suggest/mutate), wakeOn for shell, missed-window policy, session/project/global scope, and how to write a self-contained prompt that survives as an isolated run. Use when the user wants to POLL, WATCH, or CHECK something repeatedly — "poll the CI/build/deploy/tests", "check every N minutes", "check periodically", "watch for", "watch the", "keep an eye on", "monitor", "ping me when", "alert me if", "tell me if X", "see if it is done yet", "wait until" — or says "every day", "hourly", "daily at", "schedule", "recurring", "periodic", "remind me", "cron", or wants automated / repeating agent work.'
 ---
 
 # Schedule — recurring agent tasks
@@ -65,7 +65,7 @@ schedule
   maxRuns       (create) cap deliveries (ok+error) before auto-disable
   every         (create) "30m" | "2h" | "1d"   (xor dailyAt/once)
   dailyAt       (create) "09:00" local time   (xor every/once)
-  scope         global | project              (default: project if .kmet/ exists in cwd)
+  scope         session | project | global   (default session)
   tier          read_only | suggest | mutate  (default read_only; shell forces mutate)
   missedWindow  catch_up_one | skip           (default catch_up_one)
   id            (cancel/enable/disable/run_now/history)
@@ -119,7 +119,14 @@ local timezone and DST-safe.
 
 ### `scope`
 
-- **project** (default when `.kmet/` exists in cwd): lives at
+- **session** (default): belongs to the session that created it. Fires only
+  while that session is open, and again after it is resumed; other open kmet
+  instances never see or run it. Forks and clones do not inherit it. Use for
+  polls, reminders and anything tied to the current conversation. No trust gate.
+- **project** and **global** jobs are **shared**: any open kmet instance may
+  fire them, and you cannot choose which. Pass one of these explicitly when the
+  job must outlive this session (daily reviews, standing checks).
+- **project**: lives at
   `<project>/.kmet/schedule.edn`, tied to this repo. Use for anything
   repo-specific (security review, deps, tests). Launch kmet from the project
   root so the cwd is right. **Auto-fire requires trust**: a project file can
@@ -191,7 +198,7 @@ schedule action=create name="security-review"
 # Daily scan for hardcoded secrets across src/ (read/search only)
 schedule action=create name="secret-scan"
   prompt="Search src/ for hardcoded secrets, API keys, passwords, and credentials. List each hit as path:line with the token redacted. If none, reply 'No findings'."
-  every="1d" tier="read_only" missedWindow="catch_up_one"
+  every="1d" scope="project" tier="read_only" missedWindow="catch_up_one"
 ```
 
 **`kind=shell` — direct command, wake only when useful:**
@@ -209,7 +216,7 @@ schedule action=create name="test-pass" kind="shell"
   command="npm test"
   wakeOn="always"
   prompt="Review this test output. If failed, fix; if passed, summarize."
-  every="1d"
+  every="1d" scope="project"
 ```
 
 **`kind=notify` — human reminder, zero agent tokens:**
@@ -225,7 +232,7 @@ schedule action=create name="stretch" kind="notify"
 # Daily dependency check — agent runs `npm outdated`, so tier=mutate
 schedule action=create name="pkg-outdated"
   prompt="Run `npm outdated` for prod deps. Report meaningful updates as current→latest with a one-line rationale. If nothing meaningful, reply 'No findings'."
-  every="1d" tier="mutate" missedWindow="skip"
+  every="1d" scope="project" tier="mutate" missedWindow="skip"
 
 # Morning standup prep — reads git log, so tier=mutate
 schedule action=create name="standup-prep"
@@ -251,7 +258,8 @@ schedule action=create name="standup-prep"
   job's `lastStatus` is `error`.
 - **Stop noise:** `action=disable` pauses a job (keeps it); `action=cancel`
   deletes it. Don't leave noisy jobs running.
-- **Storage:** global jobs in `~/.kmet/agent/schedule/schedules.edn`, project
+- **Storage:** session jobs in `~/.kmet/agent/schedule/sessions/<session-id>.edn`,
+  global jobs in `~/.kmet/agent/schedule/schedules.edn`, project
   jobs in `<project>/.kmet/schedule.edn`, run history in
   `~/.kmet/agent/schedule/runs.ednl`. A corrupt store is quarantined (renamed
   `*.corrupt-<ts>`), never silently wiped.

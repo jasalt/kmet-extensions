@@ -2,8 +2,8 @@
   "Schedule — recurring tasks for kmet agents.
 
   Port of pi-schedule v0.4.0 (https://github.com/pungggi/pi-schedule) as a
-  kmet extension: the 'schedule' tool + skill, a hybrid job store (global
-  ~/.kmet/agent/schedule/ + project .kmet/schedule.edn), due-job firing on
+  kmet extension: the 'schedule' tool + skill, a hybrid job store (session
+  and global under ~/.kmet/agent/schedule/ + project .kmet/schedule.edn), due-job firing on
   session start and a 30s idle ticker, and the full reliability model —
   idempotency keys, single-flight locks, missed-window policy, fire caps,
   privilege tiers (structural, via the on-tool-call hook), the project

@@ -45,7 +45,7 @@
              :optional? true}
    :every {:type :string :description "Interval, e.g. \"30m\", \"2h\", \"1d\" (create)" :optional? true}
    :dailyAt {:type :string :description "Daily local time \"HH:MM\" (create)" :optional? true}
-   :scope {:type :string :description "global | project (default: project if .kmet exists)" :optional? true}
+   :scope {:type :string :description "session (default: fires only in the session that created it) | project | global (both: any open kmet session may fire it)" :optional? true}
    :missedWindow {:type :string
                   :description "catch_up_one (default) | skip — overdue handling"
                   :optional? true}
@@ -138,8 +138,9 @@
     (when (or shell? mutate?)
       (let [clean (fn [v] (-> (str (or v "")) (str/replace #"[\u0000-\u001F\u007F\u0080-\u009F]" " ")
                               (str/replace #"\s+" " ") str/trim))
-            where (if (= :global (:scope job))
-                    "every future session, in any project"
+            where (case (:scope job)
+                    :global "every future session, in any project"
+                    :session "this session whenever it is open"
                     "this project's future sessions")
             cmd (if shell? (str " command=" (pr-str (clean (:command job)))) "")
             msg (str "[schedule] created "
@@ -186,7 +187,7 @@
               schedule-spec (sched/from-parts {:every (str-arg args :every)
                                                :daily-at (str-arg args :dailyAt)
                                                :once (str-arg args :once)})
-              scope (enum-arg args :scope policy/as-scope (store/default-scope cwd))
+              scope (enum-arg args :scope policy/as-scope store/default-scope)
               missed-window (enum-arg args :missedWindow policy/as-missed-window policy/default-missed-window)
               requested-tier (enum-arg args :tier policy/as-tier policy/default-tier)
               tier (if (:force-tier-mutate normalized) :mutate requested-tier)
@@ -338,40 +339,41 @@
   runner state (trust file + fire-due + scheduled-turn-active?); LIMITER is
   the per-process create rate limiter."
   [api runner limiter]
-  (let [paths (:paths runner)]
-    (ext/register-tool! api
-                        {:name "schedule"
-                         :label "Schedule"
-                         :description
-                         (str "Manage scheduled agent tasks and actions (reviews, polls, shell checks, reminders). "
-                              "Actions: create, list_active, list, cancel, enable, disable, run_now, history, trust. "
-                              "Prefer list_active; list also includes paused and finished jobs. "
-                              "Create kind: prompt (default) | shell | notify | message. "
-                              "Schedules: every \"30m\"/\"2h\"/\"1d\" or dailyAt \"09:00\" (local time), or once \"10m\" (one-shot). "
-                              "Defaults: tier=read_only (shell→mutate), missedWindow=catch_up_one. "
-                              "Due jobs fire on session start and every 30s while the session stays open and the agent is idle. "
-                              "Project-scope jobs only auto-fire in trusted projects (action=trust trusts the current project).")
-                         :contextual? true
-                         :params arg-spec
-                         :execute
-                         (fn [args _on-update _signal ctx]
-                           (let [cwd (:cwd ctx)
-                                 id (str-arg args :id)
-                                 action-name (str/lower-case (or (str-arg args :action) ""))]
-                             (try
-                               (case action-name
-                                 "create" (handle-create api runner limiter paths cwd ctx args)
-                                 "list_active" (handle-list paths cwd (:trust-file runner) (System/currentTimeMillis) true)
-                                 "list" (handle-list paths cwd (:trust-file runner) (System/currentTimeMillis) false)
-                                 "cancel" (handle-cancel paths id cwd)
-                                 "enable" (handle-enable paths id cwd true)
-                                 "disable" (handle-enable paths id cwd false)
-                                 "run_now" (handle-run-now runner paths id cwd ctx)
-                                 "history" (handle-history (:runs-file runner) id (num-arg args :limit))
-                                 "trust" (handle-trust runner cwd)
-               ;; unknown action
-                                 (text-result (str "Unknown action: " action-name)))
-                               (catch Exception e
-               ;; handled errors (parse/store/action/run) surface as tool
-               ;; text, not tool errors — matching pi's textResult behavior
-                                 (text-result (str "Error: " (ex-message e)))))))})))
+  (ext/register-tool! api
+                      {:name "schedule"
+                       :label "Schedule"
+                       :description
+                       (str "Manage scheduled agent tasks and actions (reviews, polls, shell checks, reminders). "
+                            "Actions: create, list_active, list, cancel, enable, disable, run_now, history, trust. "
+                            "Prefer list_active; list also includes paused and finished jobs. "
+                            "Create kind: prompt (default) | shell | notify | message. "
+                            "Schedules: every \"30m\"/\"2h\"/\"1d\" or dailyAt \"09:00\" (local time), or once \"10m\" (one-shot). "
+                            "Defaults: scope=session, tier=read_only (shell→mutate), missedWindow=catch_up_one. "
+                            "Session jobs fire only while the session that created them is open; use scope=project or global for jobs that must outlive it. "
+                            "Due jobs fire on session start and every 30s while the session stays open and the agent is idle. "
+                            "Project-scope jobs only auto-fire in trusted projects (action=trust trusts the current project).")
+                       :contextual? true
+                       :params arg-spec
+                       :execute
+                       (fn [args _on-update _signal ctx]
+                         (let [cwd (:cwd ctx)
+                               paths (:paths (runner/with-session runner))
+                               id (str-arg args :id)
+                               action-name (str/lower-case (or (str-arg args :action) ""))]
+                           (try
+                             (case action-name
+                               "create" (handle-create api runner limiter paths cwd ctx args)
+                               "list_active" (handle-list paths cwd (:trust-file runner) (System/currentTimeMillis) true)
+                               "list" (handle-list paths cwd (:trust-file runner) (System/currentTimeMillis) false)
+                               "cancel" (handle-cancel paths id cwd)
+                               "enable" (handle-enable paths id cwd true)
+                               "disable" (handle-enable paths id cwd false)
+                               "run_now" (handle-run-now runner paths id cwd ctx)
+                               "history" (handle-history (:runs-file runner) id (num-arg args :limit))
+                               "trust" (handle-trust runner cwd)
+             ;; unknown action
+                               (text-result (str "Unknown action: " action-name)))
+                             (catch Exception e
+             ;; handled errors (parse/store/action/run) surface as tool
+             ;; text, not tool errors — matching pi's textResult behavior
+                               (text-result (str "Error: " (ex-message e)))))))}))

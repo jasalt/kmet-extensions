@@ -33,8 +33,7 @@
     (is (str/ends-with? (:global-file paths) "schedules.edn"))
     (is (= (str (fs/path (:project *layout*) ".kmet" "schedule.edn"))
            ((:project-file paths) (:project *layout*)))))
-  (is (= :project (store/default-scope (:project *layout*))))
-  (is (= :global (store/default-scope (:home *layout*)))))
+  (is (= :session store/default-scope)))
 
 (deftest create-list-get-roundtrip
   (let [paths (store/paths (:agent *layout*))

@@ -12,6 +12,8 @@
                          (require 'schedule.privilege-test)
                          (require 'schedule.privilege-queue-test)
                          (require 'schedule.runner-test)
+                         (require 'schedule.session-test)
+                         (require 'schedule.tool-test)
                          (let [r (clojure.test/run-tests
                                   'schedule.core-test
                                   'schedule.schedule-test
@@ -25,6 +27,8 @@
                                   'schedule.prompt-test
                                   'schedule.privilege-test
                                   'schedule.privilege-queue-test
-                                  'schedule.runner-test)]
+                                  'schedule.runner-test
+                                  'schedule.session-test
+                                  'schedule.tool-test)]
                            (when (pos? (+ (:fail r) (:error r)))
                              (System/exit 1))))}}}

@@ -31,6 +31,7 @@
             [schedule.privilege :as privilege]
             [schedule.prompt :as prompt]
             [schedule.schedule :as sched]
+            [schedule.session :as session]
             [schedule.store :as store]
             [schedule.trust :as trust]))
 
@@ -44,6 +45,7 @@
 (def compaction-probe-ms 5000)
 (def compaction-wait-max-ms 120000)
 (def error-notify-cooldown-ms 300000)
+(def session-move-wait-ms 2000)
 
 (def ^:private win-git-bash-paths
   "Candidate Git Bash binaries on Windows (pi resolveShell): the bare 'bash'
@@ -110,12 +112,16 @@
 (defn make-runner
   "A fresh runner state map for API + store PATHS. OPTS (tests):
   :now-ms (0-arg fn, default wall clock), :shell-exec (fn [command opts]),
-  :tick-ms, :compaction-wait-ms, :compaction-poll-ms, :compaction-probe-ms."
+  :session (0-arg fn, the open session as {:id :file} or nil),
+  :session-move-wait-ms, :tick-ms, :compaction-wait-ms, :compaction-poll-ms, :compaction-probe-ms."
   ([api paths] (make-runner api paths {}))
   ([api paths {:keys [now-ms shell-exec tick-ms compaction-wait-ms
-                      compaction-poll-ms compaction-probe-ms]}]
+                      compaction-poll-ms compaction-probe-ms
+                      session session-move-wait-ms]}]
    {:api api
     :paths paths
+    :session (or session session/current)
+    :session-move-wait-ms (or session-move-wait-ms schedule.runner/session-move-wait-ms)
     :runs-file (:runs-file paths)
     :trust-file (:trust-file paths)
     :locks (lock/make-lock-manager (:lock-dir paths))
@@ -142,6 +148,22 @@
   turn must not be able to unlock its own project's gate)."
   [runner]
   (privilege/scheduled-turn-active? (:privilege runner)))
+
+(defn- open-session-id
+  "The id of the session open right now, or nil."
+  [runner]
+  (when-let [current (:session runner)] (:id (current))))
+
+(defn with-session
+  "RUNNER with its store paths bound to the session open right now."
+  [runner]
+  (update runner :paths store/for-session (open-session-id runner)))
+
+(defn- owner-open?
+  "False for a session job whose session is no longer the open one."
+  [runner job]
+  (or (not= :session (:scope job))
+      (= (:session-id job) (open-session-id runner))))
 
 (defn stop-ticker!
   "Stop the ticker thread (session shutdown / new start / unload)."
@@ -297,7 +319,10 @@
              (catch Exception _))
         (let [woke-agent (if (action/should-wake? job last-shell)
                            (if-let [instruction (action/select-shell-follow-up job last-shell)]
-                             (do (submit-scheduled! runner
+                             (do (when-not (owner-open? runner job)
+                                   (throw (ex-info "the session was switched while the command ran; its follow-up was not sent"
+                                                   {:type :schedule-run-error})))
+                                 (submit-scheduled! runner
                                                     (prompt/build-shell-follow-up-prompt
                                                      {:job job :run-id run-id :source source
                                                       :forced? forced? :result last-shell
@@ -464,7 +489,7 @@
 ;; ─── Waves (pi runWave / fireDue) ─────────────────────────────────────────
 
 (defn- eligible-for-auto-fire?
-  "Global jobs always are; project jobs need a trusted project root — a
+  "Session and global jobs always are; project jobs need a trusted project root — a
   cloned .kmet/schedule.edn can carry shell/mutate rows (arbitrary code
   execution), so automatic waves never fire them from an untrusted root."
   [runner job ctx]
@@ -508,7 +533,10 @@
                               Long/MAX_VALUE)
                   results (atom [])
                   attempts (atom 0)]
-              (doseq [job allowed :while (not @(:stop runner))]
+              (doseq [job allowed
+                      :while (not @(:stop runner))
+                      ;; the user may switch sessions in the middle of a wave
+                      :when (owner-open? runner job)]
                 (when-let [result (process-one runner ctx job
                                                {:source source
                                                 :forced? (= :run-now source)
@@ -540,7 +568,7 @@
     (if (and (not= :run-now source) @(:wave-active runner))
       []
       (do (reset! (:wave-active runner) true)
-          (try (run-wave runner ctx {:source source :job-ids job-ids})
+          (try (run-wave (with-session runner) ctx {:source source :job-ids job-ids})
                (finally (reset! (:wave-active runner) false)))))))
 
 ;; ─── Ticker + lifecycle ───────────────────────────────────────────────────
@@ -587,6 +615,8 @@
   (stop-ticker! runner)
   (reset! (:stop runner) false)
   (reset! (:compacting runner) false)
+  (session/await-move (:session runner) (:previous-session-file ev)
+                      (:session-move-wait-ms runner))
   (when (contains? fire-on-reasons (:reason ev))
     (let [busy? (or (and (fn? (:is-idle ctx)) (not ((:is-idle ctx))))
                     (and (fn? (:has-pending-messages ctx)) ((:has-pending-messages ctx))))]

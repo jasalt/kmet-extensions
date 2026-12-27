@@ -36,8 +36,8 @@
   #{:catch-up-one :skip})
 
 (def scopes
-  "Job scope keyword set (pi global | project)."
-  #{:global :project})
+  "Job scope keyword set (pi global | project, plus session)."
+  #{:session :global :project})
 
 (defn as-keyword
   "Normalize V (keyword or string, any case, underscores or dashes, optional

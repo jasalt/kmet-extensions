@@ -16,7 +16,17 @@ See `src/skills/schedule/SKILL.md` for the tool workflow.
 
 ## Safety and persistence
 
-- Global jobs live in `<agent-dir>/schedule/schedules.edn`; project jobs in
+- Jobs default to `session` scope: they fire only while the session that created
+  them is open, and other kmet instances neither see nor run them. They return
+  when that session is resumed; forks and clones do not inherit them. `project`
+  and `global` jobs are shared: whichever open instance gets there first runs
+  them. Jobs created before `session` scope existed keep their shared scope.
+- kmet has no public session-id call, so `schedule.session` reads the host
+  internal `kmet.app.extensions.core/get-session`. If the id is unknown (print
+  and server modes, or a changed host), creating a session job is an error and
+  existing ones do not fire.
+- Session jobs live in `<agent-dir>/schedule/sessions/<session-id>.edn`, which
+  is not removed when the session is deleted. Global jobs live in `<agent-dir>/schedule/schedules.edn`; project jobs in
   `<cwd>/.kmet/schedule.edn`. Runs use `runs.ednl`, trust uses `trusted.edn`.
 - Project jobs never auto-fire until their canonical project root is trusted.
   Inspect project schedules before granting trust: shell jobs execute code.
