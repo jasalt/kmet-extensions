@@ -81,6 +81,11 @@ only. First launch downloads/builds dependencies; later launches reuse the
 Nix store, without Maven resolution at startup. Linux and macOS on x86-64 and
 ARM64 are exposed; Linux x86-64 was tested.
 
+Libraries that extensions declare themselves are downloaded at runtime into
+`~/.kmet/.m2/repository` instead of the shared `~/.m2`. The flake patches kmet
+for this until [kmet-agent#37](https://github.com/kmetia/kmet-agent/issues/37)
+is resolved.
+
 Maintainers: update nixpkgs with `nix flake update nixpkgs`. To update kmet,
 change `inputs.kmet.url` in `flake.nix`, then set each library input URL to the
 `:git/sha` in the new tag's `deps.edn` (and the Babashka version/hashes if

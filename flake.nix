@@ -136,6 +136,15 @@
             version = "0.6.4";
             src = kmet;
             nativeBuildInputs = [ babashka ];
+            # Keep extension libraries out of the shared ~/.m2. The path must
+            # contain ".m2", which kmet uses to recognise downloaded jars.
+            # TODO: drop this patch once kmet supports a custom Maven repository:
+            # https://github.com/kmetia/kmet-agent/issues/37
+            postPatch = ''
+              substituteInPlace modules/app/src/kmet/app/extensions/context.cljc \
+                --replace-fail ':extra {:deps deps-map' \
+                  ':extra {:mvn/local-repo (str (System/getProperty "user.home") "/.kmet/.m2/repository") :deps deps-map'
+            '';
             buildPhase = ''
               export HOME="$TMPDIR/home"
               mkdir -p "$HOME"

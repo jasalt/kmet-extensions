@@ -184,7 +184,8 @@ It loads the extension through the real SCI loader and covers:
   unknown ref;
 - cancellation, and no chromedriver process left after unload.
 
-The first run downloads Etaoin into `~/.m2`. After that, the extension loads
+The first run downloads Etaoin into `~/.m2` (`~/.kmet/.m2` when kmet is run
+from this repository's Nix flake). After that, the extension loads
 in about 0.3 s and a snapshot takes about 15 ms.
 
 ## Known limits / next steps
