@@ -128,6 +128,39 @@ Containers without user namespaces usually cannot start a sandboxed Chromium
 
 On Nix: `nix build nixpkgs#chromedriver nixpkgs#chromium`.
 
+### Inside a macOS Seatbelt sandbox
+
+Seatbelt sandboxes do not nest: when kmet itself runs in one (for example via
+[agent-sandbox.nix](https://github.com/archie-judd/agent-sandbox.nix)),
+Chromium's helpers cannot apply their own profiles. Set
+`WEBDRIVER_SANDBOX=false`. The outer sandbox still protects the host, but a
+compromised page can get roughly the agent's access, including its writable
+files, environment secrets and network. Avoid untrusted sites and logged-in
+accounts.
+
+The outer profile also needs:
+
+| for | allow |
+|---|---|
+| kmet (Babashka) | `ipc-posix-sem` |
+| Chromium, headless | Mach lookup of `com.google.Chrome.MachPortRendezvousServer.*` (prefix varies by browser build) and `com.apple.coreservices.launchservicesd`; IOKit `RootDomainUserClient`. In agent-sandbox.nix: `allowHeadlessBrowsers = [ "chromium" ]` |
+| chromedriver | its localhost port. Etaoin picks a random one, so a profile with fixed ports needs `:port` pinned in `driver-opts` (currently a source patch) |
+| Chromium's DevTools | no port, if `:args` includes `"--remote-debugging-pipe"` |
+
+If the profile blocks outbound IPv6, start Babashka with
+`-Djava.net.preferIPv4Stack=true`.
+
+Each browser mode loosens the profile further, so use the first that works:
+
+| mode | extra access |
+|---|---|
+| headless (default) | none |
+| headed, software rendering (`--disable-gpu`) | Mach lookup of window server, Dock, CoreServices, font and keyboard input services; IOKit `IOSurfaceRoot` |
+| headed, GPU | the above, plus IOKit `IOAccelerator` and the `com.apple.MTLCompilerService` XPC service |
+
+Headed modes also need `WEBDRIVER_HEADLESS=false`. Clipboard access is not
+required; leave it blocked.
+
 ## How Etaoin runs inside kmet's SCI host
 
 Etaoin 1.1.43 comes from Maven unchanged. Three of its dependencies cannot
