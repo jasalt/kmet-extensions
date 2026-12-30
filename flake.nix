@@ -177,8 +177,11 @@
           '';
           package = pkgs.writeShellApplication {
             name = "kmet-extensions";
-            runtimeInputs = [ babashka pkgs.gitMinimal pkgs.bash pkgs.ripgrep ];
+            # ncurses provides infocmp, which kmet's terminal library runs.
+            runtimeInputs = [ babashka pkgs.gitMinimal pkgs.bash pkgs.ripgrep pkgs.ncurses ];
             text = ''
+              # The trailing colon keeps the default terminfo locations.
+              export TERMINFO_DIRS="''${TERMINFO_DIRS:+$TERMINFO_DIRS:}${pkgs.kitty.terminfo}/share/terminfo:"
               exec bb --config /dev/null --classpath ${host}/share/kmet/kmet.jar ${launcher} "$@"
             '';
           };
